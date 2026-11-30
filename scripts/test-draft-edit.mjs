@@ -876,6 +876,12 @@ assert.match(respCaraTarget.reply, /Cara Menggunakan Target Tabungan \(Wishlist 
 const respCaraBerulang = run("jawabFinansialLokal('bagaimana cara mengatur transaksi berulang?', siapkanKonteksAiChat())");
 assert.match(respCaraBerulang.reply, /Cara Menggunakan Transaksi Berulang & Tagihan Rutin/i, 'Harus memberi panduan cara transaksi berulang');
 
+// 26.11: AI Guardrail: Penolakan Permintaan Kode Pemrograman / Coding
+const respMintaKode = run("jawabFinansialLokal('bisa buatkan contoh kode javascript untuk hitung saldo?', siapkanKonteksAiChat())");
+assert.ok(respMintaKode, 'AI harus merespons kueri permintaan kode pemrograman');
+assert.match(respMintaKode.reply, /Asisten Keuangan Pribadi/i, 'Harus menegaskan peran sebagai asisten keuangan');
+assert.match(respMintaKode.reply, /tidak menyediakan pembuatan kode/i, 'Harus menolak pembuatan kode pemrograman');
+
 // Test 27: Security, Math Parser, Markdown Renderer, PBKDF2 Cooldown, Pagination & IndexedDB Media
 console.log('Testing Security Hardening, Safe Math Parser, Markdown Renderer, Pagination & Media Cache...');
 

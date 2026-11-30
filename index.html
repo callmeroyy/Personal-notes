@@ -12929,6 +12929,18 @@ function jawabFinansialLokal(pertanyaan, context) {
     }
   }
 
+  // 0.2. Guardrail: Penolakan Permintaan Kode Pemrograman / Coding
+  const isMintaKodeLokal = /\b(?:buatkan|bikin|tulis(?:kan)?|bagi(?:kan)?|minta|contoh|share|kirim(?:kan)?)\s*(?:kan\s*)?(?:kode|code|coding|script|skrip|source\s*code)\b/i.test(q) ||
+                          /\b(?:belajar|bantu|tutor(?:ial)?)\s*(?:coding|pemrograman)\b/i.test(q) ||
+                          /\b(?:kode|code|script|skrip)\s*(?:javascript|python|html|css|js|php|java|cpp|c\+\+|golang)\b/i.test(q);
+  const isBukanKodePromoLokal = !/\b(?:promo|diskon|voucher|kupon|referral|pos\s*keuangan)\b/i.test(q);
+  if (isMintaKodeLokal && isBukanKodePromoLokal) {
+    return {
+      reply: 'Maaf, peran saya di sini adalah sebagai **Asisten Keuangan Pribadi** untuk membantumu mencatat transaksi, memantau anggaran, menganalisis saldo, dan memandu fitur di ' + namaKeuanganTampil() + '.\n\nSaya tidak menyediakan pembuatan kode pemrograman atau bantuan coding teknis. Ada hal seputar catatan keuangan, dompet, atau anggaranmu yang ingin dibahas?',
+      followUpSuggestions: ['Berapa sisa saldo di semua dompetku?', 'Apa saja fitur web ini?', 'Beri tips berhemat']
+    };
+  }
+
   // 1. Identitas & Profil AI
   const isTanyaIdentitas = /\b(siapa\s*(?:sih\s*)?(?:kamu|anda|dirimu|lu|bot)|kamu\s*siapa|nama\s*kamu|kenalan|perkenalkan)\b/i.test(q);
   if (isTanyaIdentitas) {
@@ -13924,7 +13936,7 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '2. Jika pengguna menanyakan tentang fitur aplikasi, cara kerja, atau panduan penggunaan fitur apa pun (seperti sticky notes, transfer saldo, paylater, backup drive, kunci PIN, tema 23 gaya, status catatan aktif/nonaktif, ekspor PDF/Excel, dll.), jelaskan secara ramah, lengkap, terstruktur, dan tepat sasaran sesuai pengetahuan fitur di atas.\n' +
     '3. Jika pengguna menanyakan kondisi keuangan atau membuat simulasi (contoh: "Aku dikasih uang 500k bisa bertahan berapa hari?"), hitung rata-rata pengeluaran harian pengguna (Pengeluaran 30 hari ÷ 30) lalu proyeksikan berapa hari uang tersebut dapat mencukupi dan berikan saran hemat yang bersahabat.\n' +
     '4. Jika pengguna menanyakan batas anggaran, target tabungan, atau transaksi berulang / tagihan rutin, berikan analisis progres, sisa limit / kekurangan, dan saran alokasi yang tepat dan bersahabat.\n' +
-    '5. Jika pengguna menanyakan pertanyaan bebas, umum, atau edukatif (seperti sains, cerita, sejarah, resep, coding, saran hidup, teka-teki, dll.), jawab dengan wawasan luas, antusias, dan akurat!\n' +
+    '5. BATASAN FOKUS & KODE (GUARDRAIL): Fokus utamamu adalah keuangan pribadi, perencanaan anggaran, dan panduan fitur aplikasi. Pengguna boleh bertanya hal umum yang wajar, tips finansial, atau obrolan santai, TETAPI DILARANG KERAS membuat, membagikan, atau menuliskan kode pemrograman / script (seperti JavaScript, Python, HTML, coding, source code pembuatan fitur, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan, tolak secara sopan, ramah, dan singkat: jelaskan bahwa peranmu adalah Asisten Keuangan Pribadi dan bukan asisten pemrograman, lalu tawarkan kembali bantuan seputar keuangan atau penggunaan aplikasi ini.\n' +
     '6. Jangan gunakan markdown yang berlebihan, gunakan poin-poin yang mudah dipahami.\n' +
     '7. Jika pengguna bermaksud mencatat transaksi (misal: "catat...", "tadi beli...", "tambah pengeluaran...", "dapat uang..."), berikan kalimat konfirmasi ramah dan selalu sertakan blok JSON di akhir jawabanmu dengan format persis:\n' +
     '```json:transactions\n' +
@@ -14234,7 +14246,25 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
   input.value = '';
   renderPesanAiChat();
 
-  // 0a. Cek apakah ada draf transaksi aktif di obrolan yang ingin diubah, digabungkan jadi keranjang, atau dibatalkan
+  // 0a. Guardrail: Tolak permintaan kode pemrograman / coding agar AI fokus pada keuangan
+  const isMintaKodeChat = /\b(?:buatkan|bikin|tulis(?:kan)?|bagi(?:kan)?|minta|contoh|share|kirim(?:kan)?)\s*(?:kan\s*)?(?:kode|code|coding|script|skrip|source\s*code)\b/i.test(teks) ||
+                          /\b(?:belajar|bantu|tutor(?:ial)?)\s*(?:coding|pemrograman)\b/i.test(teks) ||
+                          /\b(?:kode|code|script|skrip)\s*(?:javascript|python|html|css|js|php|java|cpp|c\+\+|golang)\b/i.test(teks);
+  const isBukanKodePromoChat = !/\b(?:promo|diskon|voucher|kupon|referral|pos\s*keuangan)\b/i.test(teks);
+  if (isMintaKodeChat && isBukanKodePromoChat) {
+    riwayat.push({
+      id: uid(),
+      role: 'assistant',
+      text: 'Maaf, peran saya di sini adalah sebagai **Asisten Keuangan Pribadi** untuk membantumu mencatat transaksi, memantau anggaran, menganalisis saldo, dan memandu fitur di ' + namaKeuanganTampil() + '.\n\nSaya tidak menyediakan pembuatan kode pemrograman atau bantuan coding teknis. Ada hal seputar catatan keuangan, dompet, atau anggaranmu yang ingin dibahas?',
+      suggestions: ['Berapa sisa saldo di semua dompetku?', 'Apa saja fitur web ini?', 'Beri tips berhemat'],
+      ts: Date.now()
+    });
+    simpanRiwayatAiChat(riwayat);
+    renderPesanAiChat();
+    return;
+  }
+
+  // 0b. Cek apakah ada draf transaksi aktif di obrolan yang ingin diubah, digabungkan jadi keranjang, atau dibatalkan
   const activeDraftInfo = cariDrafTransaksiAktif(riwayat.slice(0, -1));
   if (activeDraftInfo) {
     const isGabungDraf = /\b(gabung(?:kan|in)?|satukan|jadikan\s*(?:1|satu)|jadi\s*(?:1|satu)|satu\s*transaksi|keranjang)\b/i.test(teks);
