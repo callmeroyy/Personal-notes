@@ -42,5 +42,13 @@ if (!html.includes('setTimeout(() => akhiriSuaraAi(false), 20000)')) gagal('Bata
 if (!html.includes('for (let percobaan = 0; percobaan < 2; percobaan++)')) gagal('Retry sementara untuk permintaan AI belum terpasang.');
 if (!headers.includes('microphone=(self)')) gagal('Permissions-Policy harus mengizinkan mikrofon untuk origin situs sendiri.');
 if (headers.includes('microphone=()')) gagal('Permissions-Policy masih memblokir mikrofon untuk semua origin.');
+if (!headers.includes('camera=(self)')) gagal('Permissions-Policy harus mengizinkan kamera untuk origin situs sendiri.');
+if (!headers.includes('Cross-Origin-Opener-Policy')) gagal('Header COOP (Cross-Origin-Opener-Policy) harus ada.');
+if (!headers.includes('X-Permitted-Cross-Domain-Policies')) gagal('Header X-Permitted-Cross-Domain-Policies harus ada.');
+if (!headers.includes('upgrade-insecure-requests')) gagal('CSP harus menyertakan upgrade-insecure-requests.');
+if (!headers.includes('frame-ancestors')) gagal('CSP harus menyertakan frame-ancestors.');
+if (!headers.includes('interest-cohort')) gagal('Permissions-Policy harus menonaktifkan interest-cohort (FLoC).');
+// Pastikan innerHTML tidak dipakai untuk konten dinamis dari API (kecuali SVG hardcoded)
+if (/st\.innerHTML\s*=\s*statusKustom/.test(html)) gagal('Keamanan: innerHTML dengan statusKustom terdeteksi. Gunakan textContent atau replaceChildren.');
 
-if (!process.exitCode) console.log(`OK: sintaks, ${ids.length} ID, referensi DOM, manifest, cache PWA, dan izin mikrofon valid.`);
+if (!process.exitCode) console.log(`OK: sintaks, ${ids.length} ID, referensi DOM, manifest, cache PWA, izin mikrofon, kamera, dan header keamanan valid.`);

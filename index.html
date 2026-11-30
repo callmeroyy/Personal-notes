@@ -13632,7 +13632,7 @@ function simpanGeminiKey(key, model = '', ver = '') {
   } catch (_) {}
 }
 
-function sinkronkanTampilanGeminiKey(statusKustom = null, warnaKustom = null) {
+function sinkronkanTampilanGeminiKey(statusTeks = null, warnaKustom = null, modelTebal = null) {
   const k = muatGeminiKey();
   const m = muatGeminiModel();
   const inp1 = $('geminiApiKeyInput');
@@ -13641,8 +13641,20 @@ function sinkronkanTampilanGeminiKey(statusKustom = null, warnaKustom = null) {
   if (inp1 && document.activeElement !== inp1) inp1.value = k;
   if (inp2 && document.activeElement !== inp2) inp2.value = k;
   if (st) {
-    if (statusKustom) {
-      st.innerHTML = statusKustom;
+    if (statusTeks) {
+      // Bangun elemen secara aman tanpa innerHTML untuk mencegah XSS
+      st.replaceChildren();
+      if (modelTebal) {
+        // Format: "prefix <strong>model</strong> suffix"
+        const parts = statusTeks.split('\x00');
+        st.appendChild(document.createTextNode(parts[0] || ''));
+        const strong = document.createElement('strong');
+        strong.textContent = modelTebal;
+        st.appendChild(strong);
+        st.appendChild(document.createTextNode(parts[1] || ''));
+      } else {
+        st.textContent = statusTeks;
+      }
       if (warnaKustom) st.style.color = warnaKustom;
     } else if (k) {
       const modelLabel = m ? ' • ' + m : '';
@@ -14638,11 +14650,11 @@ $('btnTestGeminiKey').onclick = async () => {
   sinkronkanTampilanGeminiKey('⏳ Sedang menguji koneksi ke Google Gemini…', 'var(--pri)');
   try {
     const res = await ujiKoneksiGemini(val);
-    sinkronkanTampilanGeminiKey('✅ Terhubung! Model: <strong>' + res.model + '</strong> (' + res.apiVer + ')', 'var(--ok, #16a34a)');
-    beriPesan('Koneksi Google Gemini berhasil! Model aktif: ' + res.model);
+    sinkronkanTampilanGeminiKey('✅ Terhubung! Model: \x00 (' + String(res.apiVer || '').slice(0, 20) + ')', 'var(--ok, #16a34a)', String(res.model || '').slice(0, 80));
+    beriPesan('Koneksi Google Gemini berhasil! Model aktif: ' + String(res.model || '').slice(0, 80));
   } catch (err) {
-    sinkronkanTampilanGeminiKey('❌ Gagal: ' + err.message, 'var(--danger, #dc2626)');
-    beriPesan('Uji kunci gagal: ' + err.message, true);
+    sinkronkanTampilanGeminiKey('❌ Gagal: ' + String(err.message || err).slice(0, 200), 'var(--danger, #dc2626)');
+    beriPesan('Uji kunci gagal: ' + String(err.message || err).slice(0, 200), true);
   } finally {
     btn.disabled = false;
     btn.textContent = 'Uji Kunci';
