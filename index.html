@@ -11835,7 +11835,7 @@ function siapkanKonteksAiChat() {
     };
   });
 
-  const riwayatTerbaru = semua
+  const riwayatTerbaru = urutTerbaru(semua)
     .slice(0, 15)
     .map(x => ({
       id: x.id,
@@ -12189,13 +12189,15 @@ function bukaEditTrxDariChat(targetId) {
 function cariTransaksiCocok(teks, list = db.transaksi) {
   if (!list || !list.length) return null;
   const raw = teks.toLowerCase();
+  const aktif = list.filter(t => catatanAktif(t));
+  const terurut = urutTerbaru(aktif.length ? aktif : list);
 
   // 1. Cek kata kunci 'terakhir'
   if (/\b(terakhir|paling\s*baru|barusan)\b/i.test(raw)) {
-    return list[list.length - 1];
+    return terurut[0] || null;
   }
 
-  const reversed = list.slice().reverse();
+  const reversed = terurut;
 
   // 2. Cocokkan judul transaksi terlebih dahulu (prioritaskan yang juga cocok dengan nominal di teks)
   let kandidatJudul = null;
@@ -13910,8 +13912,15 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     ? context.recurring.map(r => `${r.name} (${r.type}, ${r.period}): ${rp(r.amount)} [kategori ${r.category}]`).join('; ')
     : 'Belum ada transaksi berulang';
 
+  const recentStr = context.recentTransactions && context.recentTransactions.length
+    ? context.recentTransactions.slice(0, 15).map((t, idx) =>
+        `${idx + 1}. [${t.date}] ${t.title} (${t.type === 'masuk' ? '+' : '-'}${rp(t.amount)}, ${t.category}, ${t.wallet || t.payment})`
+      ).join('\n')
+    : 'Belum ada transaksi aktif';
+
   const systemInstruction = 'Kamu adalah Asisten AI pribadi yang ramah, santun, cerdas, dan bijak di ' + namaKeuanganTampil() + '.\n\n' +
     'Data ringkasan keuangan pengguna saat ini:\n' +
+    '• Tanggal Hari Ini: ' + tglIndo(context.today || hariIni()) + ' (' + (context.today || hariIni()) + ')\n' +
     '• Total Saldo: ' + rp(context.balance) + ' (Kas Tunai: ' + rp(context.cashBalance) + ')\n' +
     '• Dompet / Rekening: ' + walletsStr + '\n' +
     '• Pengeluaran 30 hari: ' + rp(context.summary30d.expense) + '\n' +
@@ -13920,6 +13929,8 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '• Batas Anggaran: ' + budgetsStr + '\n' +
     '• Target Tabungan: ' + targetsStr + '\n' +
     '• Transaksi Berulang: ' + recurringStr + '\n\n' +
+    'Riwayat Transaksi Terbaru (URUTAN 1 = transaksi PALING AKHIR / TERBARU):\n' +
+    recentStr + '\n\n' +
     'Pengetahuan Lengkap Seluruh Fitur Aplikasi ' + namaKeuanganTampil() + ':\n' +
     '1. Beranda & Dompet Multi-Akun: Mendukung uang tunai fisik (dengan pelacakan jumlah lembar/keping pecahan Rp100k-Rp100 pas & kembalian) dan dompet digital/bank tanpa batas (DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll). Fitur "Pindahkan Uang" mendukung transfer antar dompet & tarik tunai dengan biaya admin dan opsi masuk laporan pengeluaran. Dompet juga mengizinkan saldo minus (PayLater / Kartu Kredit) dengan peringatan visual.\n' +
     '2. Catatan Tempel (Sticky Notes) 3D: Papan memo bergaya post-it 3D realistis bertekstur lipatan, bayangan sudut (curled peel shadow), pushpin, dan selotip washi tape. Dilengkapi pin/sematkan ke atas, 6 preset warna pastel + pemilih warna kustom 16 juta warna (hex picker #rrggbb) dengan kalkulasi kontras warna teks otomatis (WCAG), filter warna chip, serta otomatis masuk backup & restore.\n' +
@@ -13935,7 +13946,7 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '1. Jawab pertanyaan pengguna dalam bahasa Indonesia yang ramah, terstruktur, dan nyaman dibaca di layar HP.\n' +
     '2. Jika pengguna menanyakan tentang fitur aplikasi, cara kerja, atau panduan penggunaan fitur apa pun (seperti sticky notes, transfer saldo, paylater, backup drive, kunci PIN, tema 23 gaya, status catatan aktif/nonaktif, ekspor PDF/Excel, dll.), jelaskan secara ramah, lengkap, terstruktur, dan tepat sasaran sesuai pengetahuan fitur di atas.\n' +
     '3. Jika pengguna menanyakan kondisi keuangan atau membuat simulasi (contoh: "Aku dikasih uang 500k bisa bertahan berapa hari?"), hitung rata-rata pengeluaran harian pengguna (Pengeluaran 30 hari ÷ 30) lalu proyeksikan berapa hari uang tersebut dapat mencukupi dan berikan saran hemat yang bersahabat.\n' +
-    '4. Jika pengguna menanyakan batas anggaran, target tabungan, atau transaksi berulang / tagihan rutin, berikan analisis progres, sisa limit / kekurangan, dan saran alokasi yang tepat dan bersahabat.\n' +
+    '4. Jika pengguna menanyakan batas anggaran, target tabungan, transaksi berulang / tagihan rutin, atau transaksi terakhir/riwayat terbaru, berikan analisis progres, sisa limit / kekurangan, dan jawaban akurat. PENTING: Urutan nomor 1 pada daftar Riwayat Transaksi Terbaru di atas adalah transaksi paling akhir/terbaru — selalu jadikan daftar tersebut sebagai acuan mutlak dan JANGAN menebak dari riwayat percakapan lama.\n' +
     '5. BATASAN FOKUS & KODE (GUARDRAIL): Fokus utamamu adalah keuangan pribadi, perencanaan anggaran, dan panduan fitur aplikasi. Pengguna boleh bertanya hal umum yang wajar, tips finansial, atau obrolan santai, TETAPI DILARANG KERAS membuat, membagikan, atau menuliskan kode pemrograman / script (seperti JavaScript, Python, HTML, coding, source code pembuatan fitur, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan, tolak secara sopan, ramah, dan singkat: jelaskan bahwa peranmu adalah Asisten Keuangan Pribadi dan bukan asisten pemrograman, lalu tawarkan kembali bantuan seputar keuangan atau penggunaan aplikasi ini.\n' +
     '6. Jangan gunakan markdown yang berlebihan, gunakan poin-poin yang mudah dipahami.\n' +
     '7. Jika pengguna bermaksud mencatat transaksi (misal: "catat...", "tadi beli...", "tambah pengeluaran...", "dapat uang..."), berikan kalimat konfirmasi ramah dan selalu sertakan blok JSON di akhir jawabanmu dengan format persis:\n' +
@@ -13956,7 +13967,10 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
 
   let historyText = '';
   if (Array.isArray(history) && history.length) {
-    const lastTurns = history.slice(-6).map(h => {
+    const prevHistory = (history.at(-1)?.role === 'user' && String(history.at(-1)?.text || history.at(-1)?.content || '').trim() === String(message || '').trim())
+      ? history.slice(0, -1)
+      : history;
+    const lastTurns = prevHistory.slice(-6).map(h => {
       const role = h.role === 'assistant' ? 'Asisten' : 'Pengguna';
       const text = String(h.text || h.content || '').trim();
       return text ? `${role}: ${text}` : '';
@@ -14469,7 +14483,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
         replyText = replyText.replace(/```(?:json:)?update\s*([\s\S]*?)\s*```/i, '').trim();
       }
     } else {
-      const historyPayload = riwayat.slice(-4).map(m => ({ role: m.role, content: m.text }));
+      const historyPayload = riwayat.slice(0, -1).slice(-4).map(m => ({ role: m.role, content: m.text }));
       const data = await panggilAsistenAi('financial_chat', {
         message: teks,
         history: historyPayload,

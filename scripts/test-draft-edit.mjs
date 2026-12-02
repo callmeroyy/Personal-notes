@@ -1014,4 +1014,75 @@ assert.ok(calRes.dayCount >= 28 && calRes.dayCount <= 31, 'Kalender harus merend
 assert.ok(calRes.title.length > 4, 'Judul bulan kalender harus terisi');
 assert.match(calRes.detailSub, /Masuk Rp .*Keluar Rp /i, 'Ringkasan tanggal terpilih harus menampilkan Masuk dan Keluar');
 
-console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Paginasi, Media Cache, Kalender Cashflow, dan Backup/Restore BERHASIL!');
+// Test 29: Urutan Transaksi Terbaru pada Konteks AI Chat & Tanya Gemini
+console.log('Testing AI Chat recentTransactions chronological order and Gemini prompt injection...');
+await run(`
+  (async () => {
+    const tglSekarang = hariIni();
+    const tgl2HariLalu = geser(tglSekarang, -2);
+    db.transaksi = [];
+    for (let idx = 1; idx <= 18; idx++) {
+      db.transaksi.push({
+        id: 'old-' + idx,
+        ts: 1000 + idx,
+        tanggal: tgl2HariLalu,
+        tipe: 'keluar',
+        judul: 'Transaksi Lama ' + idx,
+        kategori: 'Jajan',
+        total: 5000,
+        cara: 'tunai',
+        aktif: true
+      });
+    }
+    db.transaksi.push({
+      id: 'new-telur',
+      ts: 999999,
+      tanggal: tglSekarang,
+      tipe: 'keluar',
+      judul: 'Beli telur',
+      kategori: 'Makan',
+      total: 28000,
+      cara: 'tunai',
+      aktif: true
+    });
+    // Sisipkan transaksi lebih lama di akhir array (simulasi edit/backdate) untuk menguji sort tanggal
+    db.transaksi.push({
+      id: 'backdate-kopi',
+      ts: 1000000,
+      tanggal: tgl2HariLalu,
+      tipe: 'keluar',
+      judul: 'Kopi kemarin lusa',
+      kategori: 'Jajan',
+      total: 12000,
+      cara: 'tunai',
+      aktif: true
+    });
+  })()
+`);
+const ctxSorted = run('siapkanKonteksAiChat()');
+assert.equal(ctxSorted.recentTransactions[0].title, 'Beli telur', 'recentTransactions[0] wajib berisi transaksi tanggal terbaru (Beli telur), bukan transaksi terlama');
+assert.equal(ctxSorted.recentTransactions[0].date, run('hariIni()'), 'Tanggal recentTransactions[0] harus hari ini');
+
+const respTerakhir = run("jawabFinansialLokal('apa transaksi terakhir saya?', siapkanKonteksAiChat())");
+assert.match(respTerakhir.reply, /Beli telur/, 'Jawaban AI lokal untuk transaksi terakhir harus menampilkan Beli telur');
+
+const cocokTerakhir = run("cariTransaksiCocok('hapus transaksi terakhir', db.transaksi)");
+assert.equal(cocokTerakhir?.id, 'new-telur', 'cariTransaksiCocok untuk kata kunci terakhir harus memilih transaksi kronologis terbaru');
+
+let capturedGeminiBody = '';
+const origFetch = context.fetch;
+context.fetch = async (_url, opts) => {
+  capturedGeminiBody = opts?.body || '';
+  return {
+    ok: true,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: 'Transaksi terakhirmu adalah Beli telur Rp28.000.' }] } }]
+    })
+  };
+};
+await run("tanyaGeminiLangsung('AIzaSyTestKeyDummy123456', 'apa transaksi terakhirku?', [{role:'user', text:'beli apa 2 hari lalu'}, {role:'assistant', text:'Kopi'}, {role:'user', text:'apa transaksi terakhirku?'}], siapkanKonteksAiChat())");
+context.fetch = origFetch;
+assert.match(capturedGeminiBody, /Riwayat Transaksi Terbaru/, 'Prompt Gemini harus menyertakan bagian Riwayat Transaksi Terbaru');
+assert.match(capturedGeminiBody, /1\. \[[^\]]+\] Beli telur/, 'Prompt Gemini harus menempatkan Beli telur pada urutan 1');
+
+console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, dan Backup/Restore BERHASIL!');
