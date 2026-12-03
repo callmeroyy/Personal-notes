@@ -2031,7 +2031,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   html#financeApp[data-ui="ruang"][data-gaya] #styleGalleryWrap{border-radius:var(--ui-control-r)}
   html#financeApp[data-ui="ruang"][data-gaya] #styleGallery .style-choice{border-radius:var(--ui-control-r) !important;min-height:0 !important;font-size:11px !important}
   html#financeApp[data-ui="ruang"][data-gaya] #wltProviders .provider-choice{font-size:12px !important;min-height:63px;border-radius:var(--ui-control-r) !important}
-  /* ===== MASTER LIQUID GLASS NAVBAR (GLASS CAIR DI SEMUA GAYA) ===== */
+  /* ===== CLEAN FROSTED GLASS NAVBAR (KACA BERSIH + LATAR TETAP BURAM DI SEMUA GAYA) ===== */
   nav.bottom,
   html#financeApp[data-ui="ruang"][data-gaya] nav.bottom {
     position: fixed !important;
@@ -2042,82 +2042,61 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     width: calc(100% - 24px) !important;
     max-width: 620px !important;
     padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
-    border-radius: 28px !important;
+    border-radius: 26px !important;
     display: flex !important;
     justify-content: space-around !important;
     align-items: center !important;
     gap: 4px !important;
     z-index: 50 !important;
 
-    /* Efek Kaca Cair (Liquid Glass): Transparansi Cair + Ultra Blur + Saturasi Menawan */
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--card, #ffffff) 68%, rgba(255, 255, 255, 0.45)) 0%,
-      color-mix(in srgb, var(--card, #ffffff) 42%, rgba(255, 255, 255, 0.15)) 100%
-    ) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(210%) contrast(102%) !important;
-    backdrop-filter: blur(28px) saturate(210%) contrast(102%) !important;
-
-    /* Meniskus / Kilau Refraksi Kaca Cair */
-    border: 1px solid color-mix(in srgb, #ffffff 45%, transparent) !important;
-    border-top: 1.5px solid color-mix(in srgb, #ffffff 82%, transparent) !important;
-    border-bottom: 1px solid color-mix(in srgb, #000000 8%, transparent) !important;
-
-    /* Refleksi Cahaya Dalam (Specular Inset) & Bayangan Lembut Mengambang */
+    /* Permukaan kaca bening bersih; elemen di belakang tetap terburam halus oleh backdrop-filter */
+    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #ffffff))) 34%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
     box-shadow:
-      0 16px 40px -8px rgba(15, 23, 42, 0.18),
-      0 4px 14px -2px rgba(15, 23, 42, 0.08),
-      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.8),
-      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+      0 10px 30px -8px rgba(15, 23, 42, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 
     isolation: isolate;
-    transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
   }
 
-  /* Kaca Cair untuk Mode Gelap & Gaya Gelap (Midnight, Retro, Arcade, Orbit, Dark) */
+  /* Kaca Clean Mode Gelap (hanya tema dark, gaya retro yang selalu gelap, atau auto saat OS dark) */
   html[data-tema="dark"] nav.bottom,
-  html:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom,
+  html[data-gaya="retro"] nav.bottom,
   html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom,
-  html#financeApp[data-ui="ruang"]:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--card, #0f1422) 74%, rgba(255, 255, 255, 0.1)) 0%,
-      color-mix(in srgb, var(--card, #0f1422) 48%, rgba(255, 255, 255, 0.02)) 100%
-    ) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    border-top: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.5) !important;
+  html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom {
+    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 44%, transparent) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
     box-shadow:
-      0 22px 50px -6px rgba(0, 0, 0, 0.65),
-      0 6px 18px -2px rgba(0, 0, 0, 0.4),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.28),
-      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35) !important;
+      0 12px 32px -6px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
   }
 
   @media (prefers-color-scheme: dark) {
-    html:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom,
-    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom {
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--card, #0f1422) 74%, rgba(255, 255, 255, 0.1)) 0%,
-        color-mix(in srgb, var(--card, #0f1422) 48%, rgba(255, 255, 255, 0.02)) 100%
-      ) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      border-top: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.5) !important;
+    html:is([data-tema="auto"],:not([data-tema])) nav.bottom,
+    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom {
+      background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 44%, transparent) !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
       box-shadow:
-        0 22px 50px -6px rgba(0, 0, 0, 0.65),
-        0 6px 18px -2px rgba(0, 0, 0, 0.4),
-        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.28),
-        inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35) !important;
+        0 12px 32px -6px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
     }
   }
 
-  /* Tab item navbar kaca cair */
+  @media (prefers-reduced-transparency: reduce) {
+    nav.bottom,
+    html#financeApp[data-ui="ruang"][data-gaya] nav.bottom {
+      background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #ffffff))) 90%, transparent) !important;
+    }
+  }
+
+  /* Tab item navbar kaca clean */
   nav.bottom .tab,
   html#financeApp[data-ui="ruang"][data-gaya] nav.bottom .tab {
     background: transparent !important;
-    color: var(--ui-muted, var(--muted, #64748b)) !important;
+    color: color-mix(in srgb, var(--ui-ink, var(--ink, #0f172a)) 76%, transparent) !important;
     border: 0 !important;
     border-radius: 18px !important;
     box-shadow: none !important;
@@ -2127,12 +2106,18 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     font-size: 11px !important;
     font-weight: 550 !important;
     line-height: 1.2 !important;
+    cursor: pointer !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 3px !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+  }
+
+  nav.bottom .tab:hover,
+  html#financeApp[data-ui="ruang"][data-gaya] nav.bottom .tab:hover {
+    background: color-mix(in srgb, var(--ui-ink, var(--ink, #0f172a)) 6%, transparent) !important;
   }
 
   nav.bottom .tab svg,
@@ -2140,46 +2125,57 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     width: 20px !important;
     height: 20px !important;
     stroke: currentColor !important;
-    stroke-width: 1.8 !important;
+    stroke-width: 1.85 !important;
     fill: none !important;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
   }
 
   nav.bottom .tab:active svg {
     transform: scale(0.88) !important;
   }
 
-  /* Tab aktif: Kapsul Kaca Lembut dengan Pendar Warna Aksen */
+  /* Tab aktif: kapsul kaca tipis yang menjaga kontras label & ikon */
   nav.bottom .tab.aktif,
   html#financeApp[data-ui="ruang"][data-gaya] nav.bottom .tab.aktif {
-    background: color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 15%, rgba(255, 255, 255, 0.6)) !important;
+    background: color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 14%, rgba(255, 255, 255, 0.3)) !important;
     color: var(--ui-cta, var(--pri, #2563eb)) !important;
     font-weight: 700 !important;
-    box-shadow:
-      0 2px 8px -1px color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 28%, transparent),
-      inset 0 1px 1px 0 rgba(255, 255, 255, 0.7) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  }
+
+  html[data-tema="dark"] nav.bottom .tab,
+  html[data-gaya="retro"] nav.bottom .tab,
+  html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom .tab,
+  html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom .tab {
+    color: color-mix(in srgb, var(--ui-ink, var(--ink, #f8fafc)) 78%, transparent) !important;
   }
 
   html[data-tema="dark"] nav.bottom .tab.aktif,
-  html:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom .tab.aktif,
+  html[data-gaya="retro"] nav.bottom .tab.aktif,
   html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom .tab.aktif,
-  html#financeApp[data-ui="ruang"]:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom .tab.aktif {
-    background: color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 25%, rgba(255, 255, 255, 0.1)) !important;
-    color: color-mix(in srgb, var(--ui-cta, var(--pri, #60a5fa)) 85%, #ffffff) !important;
-    box-shadow:
-      0 2px 10px -1px color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 45%, transparent),
-      inset 0 1px 1px 0 rgba(255, 255, 255, 0.25) !important;
+  html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom .tab.aktif {
+    background: color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 24%, rgba(255, 255, 255, 0.08)) !important;
+    color: color-mix(in srgb, var(--ui-cta, var(--pri, #60a5fa)) 88%, #ffffff) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
   }
 
   @media (prefers-color-scheme: dark) {
-    html:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom .tab.aktif,
-    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom .tab.aktif {
-      background: color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 25%, rgba(255, 255, 255, 0.1)) !important;
-      color: color-mix(in srgb, var(--ui-cta, var(--pri, #60a5fa)) 85%, #ffffff) !important;
-      box-shadow:
-        0 2px 10px -1px color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 45%, transparent),
-        inset 0 1px 1px 0 rgba(255, 255, 255, 0.25) !important;
+    html:is([data-tema="auto"],:not([data-tema])) nav.bottom .tab,
+    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom .tab {
+      color: color-mix(in srgb, var(--ui-ink, var(--ink, #f8fafc)) 78%, transparent) !important;
     }
+    html:is([data-tema="auto"],:not([data-tema])) nav.bottom .tab.aktif,
+    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom .tab.aktif {
+      background: color-mix(in srgb, var(--ui-cta, var(--pri, #3b82f6)) 24%, rgba(255, 255, 255, 0.08)) !important;
+      color: color-mix(in srgb, var(--ui-cta, var(--pri, #60a5fa)) 88%, #ffffff) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+  }
+
+  nav.bottom :is(.tab, .nav-plus):focus-visible,
+  html#financeApp[data-ui="ruang"][data-gaya] nav.bottom :is(.tab, .nav-plus):focus-visible {
+    outline: 2px solid var(--ui-cta, var(--pri, #2563eb)) !important;
+    outline-offset: 2px !important;
   }
 
   /* Tombol Tengah Catat Transaksi (.nav-plus) */
@@ -2190,7 +2186,8 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     height: 54px !important;
     border-radius: 50% !important;
     padding: 0 !important;
-    margin: -24px 6px 0 !important;
+    margin: -22px 6px 0 !important;
+    cursor: pointer !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2200,16 +2197,16 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
       color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 82%, #000) 100%
     ) !important;
     color: var(--ui-on-cta, #ffffff) !important;
-    border: 3.5px solid color-mix(in srgb, var(--card, #ffffff) 65%, rgba(255, 255, 255, 0.85)) !important;
+    border: 2px solid rgba(255, 255, 255, 0.65) !important;
     box-shadow:
-      0 8px 24px -2px color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 50%, transparent),
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.6) !important;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease !important;
+      0 8px 22px -4px color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 45%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
     z-index: 2 !important;
   }
 
   nav.bottom .nav-plus:hover {
-    transform: translateY(-2px) scale(1.06) !important;
+    transform: translateY(-2px) scale(1.05) !important;
   }
 
   nav.bottom .nav-plus:active {
@@ -2227,16 +2224,24 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   }
 
   html[data-tema="dark"] nav.bottom .nav-plus,
-  html:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom .nav-plus,
+  html[data-gaya="retro"] nav.bottom .nav-plus,
   html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom .nav-plus,
-  html#financeApp[data-ui="ruang"]:is([data-gaya="midnight"],[data-gaya="retro"],[data-gaya="arcade"],[data-gaya="orbit"]) nav.bottom .nav-plus {
-    border: 3.5px solid color-mix(in srgb, var(--card, #121827) 60%, rgba(255, 255, 255, 0.2)) !important;
+  html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom .nav-plus {
+    border: 2px solid rgba(255, 255, 255, 0.2) !important;
   }
 
   @media (prefers-color-scheme: dark) {
-    html:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom .nav-plus,
-    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema="light"])) nav.bottom .nav-plus {
-      border: 3.5px solid color-mix(in srgb, var(--card, #121827) 60%, rgba(255, 255, 255, 0.2)) !important;
+    html:is([data-tema="auto"],:not([data-tema])) nav.bottom .nav-plus,
+    html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom .nav-plus {
+      border: 2px solid rgba(255, 255, 255, 0.2) !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    nav.bottom,
+    nav.bottom .tab svg,
+    nav.bottom .nav-plus {
+      transition: none !important;
     }
   }
 
