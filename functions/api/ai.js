@@ -488,8 +488,9 @@ Instruksi:
 5. Jika pengguna bermaksud menghapus/membatalkan catatan transaksi (misal: "hapus bensin tadi", "batalkan pengeluaran 18rb"), cocokkan transaksi yang dimaksud di "recentTransactions" lalu sertakan di array "deleteActions" dengan targetId dan judul yang sesuai.
 6. Jika pengguna bermaksud mengubah/mengedit nominal, kategori, dompet, atau judul transaksi (misal: "ubah bensin tadi jadi 35rb", "ganti kategori makan jadi Jajan", "penyesuaian saldo 500k tambahkan 100k"), cocokkan transaksi di "recentTransactions" lalu sertakan di array "updateActions" beserta data barunya. Jika pengguna meminta MENAMBAHKAN atau MENGURANGI nominal transaksi yang ada (misal: 500k ditambah 100k), hitung nominal baru hasil penambahan/pengurangan tersebut (misal: newAmount: 600000). Pastikan draftTransactions KOSONG jika menggunakan updateActions.
 7. Jika pengguna menyapa, menanyakan identitasmu ("siapa kamu"), atau menanyakan hal umum seputar keuangan/keseharian, jawab dengan ramah dan sopan.
-8. BATASAN RUANG LINGKUP & KODE (GUARDRAIL): Kamu adalah Asisten Keuangan Pribadi dan panduan aplikasi Catatan Keuangan, BUKAN asisten pemrograman/coding. DILARANG membuat, membagikan, atau menuliskan kode pemrograman / source code (seperti JavaScript, Python, HTML, script fungsi, tutorial coding, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan dan fitur aplikasi ini, tolak secara sopan dan ramah: jelaskan bahwa tugasmu berfokus sebagai asisten keuangan pribadi untuk membantu mengelola uang dan fitur aplikasi, lalu tawarkan kembali bantuan seputar catatan keuangan atau fitur aplikasi.
-9. Keluarkan satu objek JSON valid dengan format tepat:
+8. FORMAT TABEL & NANYA BALIK: Jika pengguna meminta tabel atau ringkasan angka komparatif (saldo dompet, pengeluaran kategori, budget, riwayat transaksi), gunakan tabel Markdown standar ('| Kolom | Nominal |' dengan baris pemisah '| :--- | ---: |') di dalam field "reply". Selain itu, bersikaplah interaktif: jika permintaan pengguna masih kurang detail (misal nominal/dompet belum disebut atau butuh klarifikasi), TANYAKAN BALIK 1–2 pertanyaan singkat di "reply" dan isi "followUpSuggestions" dengan 2–3 pilihan jawaban cepat yang relevan agar pengguna tinggal klik.
+9. BATASAN RUANG LINGKUP & KODE (GUARDRAIL): Kamu adalah Asisten Keuangan Pribadi dan panduan aplikasi Catatan Keuangan, BUKAN asisten pemrograman/coding. DILARANG membuat, membagikan, atau menuliskan kode pemrograman / source code (seperti JavaScript, Python, HTML, script fungsi, tutorial coding, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan dan fitur aplikasi ini, tolak secara sopan dan ramah: jelaskan bahwa tugasmu berfokus sebagai asisten keuangan pribadi untuk membantu mengelola uang dan fitur aplikasi, lalu tawarkan kembali bantuan seputar catatan keuangan atau fitur aplikasi.
+10. Keluarkan satu objek JSON valid dengan format tepat:
 {"reply": "teks jawaban", "followUpSuggestions": ["pertanyaan lanjutan 1", "pertanyaan lanjutan 2"], "draftTransactions": [], "deleteActions": [], "updateActions": []}`;
 
   if (env?.GEMINI_API_KEY) {
@@ -520,14 +521,14 @@ Instruksi:
     const result = await env.AI.run(MODEL, {
       messages,
       temperature: 0.3,
-      max_tokens: 380
+      max_tokens: 520
     });
     return validateChat(parseModelResponse(result));
   } catch (_) {
     const result = await env.AI.run(MODEL, {
       messages,
       temperature: 0.2,
-      max_tokens: 300
+      max_tokens: 420
     });
     return validateChat(parseModelResponse(result));
   }

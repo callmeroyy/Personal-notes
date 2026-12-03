@@ -1085,4 +1085,87 @@ context.fetch = origFetch;
 assert.match(capturedGeminiBody, /Riwayat Transaksi Terbaru/, 'Prompt Gemini harus menyertakan bagian Riwayat Transaksi Terbaru');
 assert.match(capturedGeminiBody, /1\. \[[^\]]+\] Beli telur/, 'Prompt Gemini harus menempatkan Beli telur pada urutan 1');
 
-console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, dan Backup/Restore BERHASIL!');
+// Test 30: AI Tabel Markdown Aman + Nanya Balik & Dynamic Suggestions
+console.log('Testing AI Markdown Table renderer, clarifying ask-back, and dynamic suggestions...');
+const tableDom = run(`
+  (() => {
+    const origCreate = document.createElement;
+    document.createElement = tag => {
+      const node = {
+        tagName: tag.toUpperCase(),
+        className: '',
+        textContent: '',
+        style: {},
+        children: [],
+        appendChild(ch) { this.children.push(ch); return ch; },
+        append(...args) { args.forEach(a => this.appendChild(typeof a === 'string' ? document.createTextNode(a) : a)); },
+        setAttribute() {}
+      };
+      return node;
+    };
+    const box = { children: [], appendChild(n) { this.children.push(n); } };
+    const md = 'Ringkasan:\\n\\n| Dompet | Saldo |\\n| :--- | ---: |\\n| **Tunai** | Rp50.000 |\\n| <script>alert(1)<\\/script> | Rp10.000 |\\n\\nAda lagi?';
+    isiBubbleMarkdownAman(box, md);
+    document.createElement = origCreate;
+    const wrap = box.children.find(n => n.tagName === 'DIV' && n.className === 'ai-table-wrap');
+    const table = wrap?.children?.[0];
+    const thead = table?.children?.[0];
+    const tbody = table?.children?.[1];
+    const th2Align = thead?.children?.[0]?.children?.[1]?.style?.textAlign;
+    const row1Col1Tag = tbody?.children?.[0]?.children?.[0]?.children?.[0]?.tagName;
+    const row2Col1Children = tbody?.children?.[1]?.children?.[0]?.children || [];
+    return {
+      hasWrap: Boolean(wrap),
+      tableTag: table?.tagName,
+      rowsCount: tbody?.children?.length,
+      th2Align,
+      row1Col1Tag,
+      hasScriptTag: row2Col1Children.some(n => n.tagName === 'SCRIPT')
+    };
+  })()
+`);
+assert.equal(tableDom.hasWrap, true, 'Tabel harus dibungkus .ai-table-wrap');
+assert.equal(tableDom.tableTag, 'TABLE', 'Harus menghasilkan elemen TABLE');
+assert.equal(tableDom.rowsCount, 2, 'Harus memiliki 2 baris data tbody');
+assert.equal(tableDom.th2Align, 'right', 'Kolom ---: harus rata kanan');
+assert.equal(tableDom.row1Col1Tag, 'STRONG', 'Inline bold di dalam sel tabel harus jadi STRONG');
+assert.equal(tableDom.hasScriptTag, false, 'Tag script di dalam sel tabel tidak boleh menjadi elemen SCRIPT');
+
+const respTabelSaldo = run("jawabFinansialLokal('buatkan tabel saldo', siapkanKonteksAiChat())");
+assert.match(respTabelSaldo.reply, /\| Sumber Dana \| Saldo \|/, 'Kueri tabel saldo harus menghasilkan tabel Markdown');
+assert.ok(respTabelSaldo.followUpSuggestions?.length >= 2, 'Harus menyertakan saran balasan');
+
+const respTabelUmum = run("jawabFinansialLokal('buat tabel', siapkanKonteksAiChat())");
+assert.match(respTabelUmum.reply, /yang mana/i, 'Kueri tabel umum harus bertanya balik topik tabel');
+assert.ok(respTabelUmum.followUpSuggestions?.includes('Buatkan tabel saldo'), 'Harus menyertakan chip Buatkan tabel saldo');
+
+const respTanyaBalik = run("jawabFinansialLokal('catat beli bakso', siapkanKonteksAiChat())");
+assert.match(respTanyaBalik.reply, /nominal/i, 'Perintah catat tanpa nominal harus bertanya balik soal nominal');
+assert.match(respTanyaBalik.reply, /Bayar pakai apa/i, 'Perintah catat tanpa metode bayar harus bertanya balik metode bayar');
+assert.ok(respTanyaBalik.followUpSuggestions?.some(s => /beli bakso.*tunai/i.test(s)), 'Chip jawaban harus mempertahankan nama item beli bakso');
+
+// Test dynamic json:suggestions parsing via Gemini mode
+run("simpanGeminiKey('AIzaSyTestDynamicSugKey123', 'models/gemini-3.5-flash-lite', 'v1beta')");
+run("localStorage.removeItem('catatan_ai_chat_history')");
+context.fetch = async () => ({
+  ok: true,
+  json: async () => ({
+    candidates: [{
+      content: {
+        parts: [{
+          text: 'Beli bakso berapa rupiah dan pakai dompet apa?\n```json:suggestions\n["Rp20.000 tunai", "Rp25.000 pakai DANA"]\n```'
+        }]
+      }
+    }]
+  })
+});
+await run("kirimPesanAiChat('tadi beli bakso')");
+context.fetch = origFetch;
+const chatDynSug = run("muatRiwayatAiChat()");
+const lastAst = chatDynSug[chatDynSug.length - 1];
+assert.equal(lastAst.role, 'assistant');
+assert.ok(!/json:suggestions/i.test(lastAst.text), 'Blok json:suggestions harus dibersihkan dari teks bubble');
+assert.deepEqual(lastAst.suggestions, ['Rp20.000 tunai', 'Rp25.000 pakai DANA'], 'Suggestions harus memakai opsi dinamis dari Gemini');
+run("simpanGeminiKey('')");
+
+console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, dan Backup/Restore BERHASIL!');

@@ -2898,9 +2898,14 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   .ai-msg{display:flex;flex-direction:column;max-width:88%;word-break:break-word;animation:aiMsgFade .22s ease-out}
   .ai-msg.user{align-self:flex-end;align-items:flex-end}
   .ai-msg.assistant{align-self:flex-start;align-items:flex-start}
-  .ai-msg-bubble{padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55}
+  .ai-msg-bubble{padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
   .ai-msg.user .ai-msg-bubble{background:var(--ui-cta,var(--pri,#2563eb));color:var(--ui-on-cta,#fff);border-bottom-right-radius:4px}
   .ai-msg.assistant .ai-msg-bubble{background:var(--ui-soft,color-mix(in srgb,var(--card) 92%,var(--bg)));border:1px solid var(--ui-line,var(--line));border-bottom-left-radius:4px;color:var(--ui-ink,var(--ink))}
+  .ai-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;border-radius:10px;border:1px solid var(--ui-line,var(--line,#e2e8f0));background:var(--ui-card,var(--card-solid,var(--card,#fff)));white-space:normal}
+  .ai-chat-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.45;color:var(--ui-ink,var(--ink,#0f172a));font-variant-numeric:tabular-nums;white-space:normal}
+  .ai-chat-table th,.ai-chat-table td{padding:7px 10px;border-bottom:1px solid var(--ui-line,var(--line,#e2e8f0));text-align:left;vertical-align:top}
+  .ai-chat-table th{font-weight:700;background:var(--ui-soft,var(--ghostbg,rgba(15,23,42,.04)));white-space:nowrap}
+  .ai-chat-table tr:last-child td{border-bottom:none}
   .ai-msg-time{font-size:10.5px;color:var(--ui-muted,var(--muted));margin-top:3px;padding:0 4px}
   .ai-chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;width:100%;box-sizing:border-box}
   .ai-chip{width:auto !important;max-width:fit-content !important;margin:0 !important;font-size:11.5px;padding:6px 12px;border-radius:99px;background:var(--ui-soft,color-mix(in srgb,var(--pri) 12%,var(--card)));border:1px solid var(--ui-line,color-mix(in srgb,var(--pri) 25%,var(--line)));color:var(--ui-ink,var(--pri));cursor:pointer;transition:all .15s;font-weight:500;display:inline-flex !important;align-items:center;box-shadow:none !important}
@@ -7814,7 +7819,9 @@ function muatTesseract() {
   return new Promise((ok, err) => {
     if (window.Tesseract) return ok();
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.integrity = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+    s.crossOrigin = 'anonymous';
     s.onload = ok;
     s.onerror = () => err(new Error('gagal memuat'));
     document.head.appendChild(s);
@@ -9288,16 +9295,31 @@ function perbaruiNamaKeuangan() {
   const brandSpan = $('uiBrandTitle');
   if (brandSpan) {
     if (!kustom) {
-      brandSpan.innerHTML = 'catatan<br>keuangan.<small>BUATAN ROY</small>';
+      brandSpan.replaceChildren(
+        document.createTextNode('catatan'),
+        document.createElement('br'),
+        document.createTextNode('keuangan.'),
+        el('small', null, 'BUATAN ROY')
+      );
     } else {
       const kata = kustom.split(/\s+/).filter(Boolean);
       if (kata.length <= 1) {
-        brandSpan.innerHTML = esc(kata[0] || 'keuangan').toLowerCase() + '<br>keuangan.<small>RUANG PRIBADI</small>';
+        brandSpan.replaceChildren(
+          document.createTextNode((kata[0] || 'keuangan').toLowerCase()),
+          document.createElement('br'),
+          document.createTextNode('keuangan.'),
+          el('small', null, 'RUANG PRIBADI')
+        );
       } else {
         const tengah = Math.ceil(kata.length / 2);
         const baris1 = kata.slice(0, tengah).join(' ').toLowerCase();
         const baris2 = kata.slice(tengah).join(' ').toLowerCase();
-        brandSpan.innerHTML = esc(baris1) + '<br>' + esc(baris2) + '.<small>RUANG PRIBADI</small>';
+        brandSpan.replaceChildren(
+          document.createTextNode(baris1),
+          document.createElement('br'),
+          document.createTextNode(baris2 + '.'),
+          el('small', null, 'RUANG PRIBADI')
+        );
       }
     }
   }
@@ -10865,7 +10887,7 @@ function validasiBackupLedger(raw){if(!raw||typeof raw!=='object')throw Error('P
 function bukaImporLedger(raw){const data=validasiBackupLedger(raw);importLedgerDraft={raw,data};const noteCount=(data.notes||[]).length;$('ledgerImportSummary').textContent=data.transaksi.length+' transaksi, '+data.transferDompet.length+' perpindahan'+(noteCount?', '+noteCount+' catatan tempel':'')+', '+data.transaksi.filter(x=>x.aktif===false).length+' transaksi nonaktif. Status dan catatan tempel ikut dipulihkan.';$('ledgerImportMode').value=financeMuatError||(!db.transaksi.length&&!db.transferDompet.length)?'pulihkan':'gabung';$('ledgerImportError').textContent='';$('dlgImportLedger').showModal();}
 function kandidatImportLedger(incoming,mode){if(mode==='pulihkan')return cloneKeuangan(incoming);const next=cloneKeuangan(db);next.notes = next.notes || [];incoming.notes = incoming.notes || [];for(const key of ['dompet','transaksi','transferDompet','wishlist','berulang','notes']){const ids=new Set(next[key].map(x=>x.id));for(const x of incoming[key])if(!ids.has(x.id)){next[key].push(cloneKeuangan(x));ids.add(x.id);}}for(const [key,b]of Object.entries(incoming.budgets))if(!next.budgets[key])next.budgets[key]=cloneKeuangan(b);next.uangFisik.stok=stokSetelahStatus(db,next);return next;}
 function terapkanImportLedger(){if(!importLedgerDraft)return;const mode=$('ledgerImportMode').value,doImport=()=>{let next;try{next=kandidatImportLedger(importLedgerDraft.data,mode);}catch(e){$('ledgerImportError').textContent=e.message;return;}if(!simpanKandidatKeuangan(next,{pemulihan:mode==='pulihkan'})){$('ledgerImportError').textContent=$('pesanSingkat')?.textContent||'Belum dipulihkan.';return;}const raw=importLedgerDraft.raw;importLedgerDraft=null;$('dlgImportLedger').close();pilihanLedger.clear();
- if(!Array.isArray(raw)){try{if(raw.katKustom){for(const type of ['keluar','masuk'])for(const k of raw.katKustom[type]||[]){const nama=String(k).trim();if(nama&&!katKustom()[type].some(x=>x.toLowerCase()===nama.toLowerCase()))katKustom()[type].push(nama);}simpanSet();terapkanKatKustom();refreshKategoriSelect();}if(raw.tampilan&&typeof raw.tampilan==='object'){const {bg,aksen,beranda,...safe}=raw.tampilan;tampilan={...tampilan,...safe};simpanTampilan();terapkanTampilan();}}catch(_){beriPesan('Catatan dipulihkan; sebagian setelan tampilan belum tersimpan.',true);}}
+ if(!Array.isArray(raw)){try{if(raw.katKustom){for(const type of ['keluar','masuk'])for(const k of raw.katKustom[type]||[]){const nama=String(k).trim();if(nama&&!katKustom()[type].some(x=>x.toLowerCase()===nama.toLowerCase()))katKustom()[type].push(nama);}simpanSet();terapkanKatKustom();refreshKategoriSelect();}if(raw.tampilan&&typeof raw.tampilan==='object'){const safeKeys=['gaya','tema','layout','font','efek','kaca','buram','gerak','namaKeuangan','adaptif','warnaTeks'];const safe={};for(const k of safeKeys){if(Object.prototype.hasOwnProperty.call(raw.tampilan,k))safe[k]=raw.tampilan[k];}tampilan={...tampilan,...safe};simpanTampilan();terapkanTampilan();}}catch(_){beriPesan('Catatan dipulihkan; sebagian setelan tampilan belum tersimpan.',true);}}
  renderSemua();beriPesan(mode==='pulihkan'?'Backup dipulihkan, termasuk status nonaktif dan pecahan uang.':'Backup digabung. ID yang sudah ada dipertahankan; stok disesuaikan hanya untuk catatan baru.');};
  if(mode==='pulihkan')konfirmasiDompet('Ganti catatan dengan backup?','Seluruh data keuangan saat ini akan diganti, termasuk status dan pecahan. Unduh backup saat ini jika masih diperlukan.',doImport);else doImport();
 }
@@ -12544,7 +12566,7 @@ function ekstrakDrafTransaksiDariTeks(teks, today = hariIni(), wallets = db.domp
   return hasil;
 }
 
-function isiBubbleMarkdownAman(container, teks) {
+function isiInlineMarkdownAman(container, teks) {
   const s = String(teks || '');
   const tokenRe = /(`[^`\n]+`|\*\*[^*\n]+?\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g;
   let last = 0;
@@ -12566,6 +12588,99 @@ function isiBubbleMarkdownAman(container, teks) {
   if (last < s.length) {
     container.appendChild(document.createTextNode(s.slice(last)));
   }
+}
+
+function pisahSelTabelMarkdown(baris) {
+  let raw = String(baris || '').trim();
+  if (raw.startsWith('|')) raw = raw.slice(1);
+  if (raw.endsWith('|')) raw = raw.slice(0, -1);
+  return raw.split('|').map(c => c.trim());
+}
+
+function isPemisahTabelMarkdown(baris) {
+  const s = String(baris || '').trim();
+  if (!s.includes('|') || !s.includes('-')) return false;
+  const cells = pisahSelTabelMarkdown(s);
+  return cells.length >= 2 && cells.every(c => /^:?-{2,}:?$/.test(c));
+}
+
+function buatTabelMarkdownAman(headerBaris, sepBaris, bodyBarisList) {
+  const headers = pisahSelTabelMarkdown(headerBaris);
+  const sepCells = pisahSelTabelMarkdown(sepBaris);
+  const aligns = headers.map((_, idx) => {
+    const sp = sepCells[idx] || '';
+    if (sp.startsWith(':') && sp.endsWith(':')) return 'center';
+    if (sp.endsWith(':')) return 'right';
+    return 'left';
+  });
+
+  const wrap = el('div', 'ai-table-wrap');
+  const table = el('table', 'ai-chat-table');
+  const thead = document.createElement('thead');
+  const headTr = document.createElement('tr');
+  headers.forEach((hText, idx) => {
+    const th = document.createElement('th');
+    if (aligns[idx] && aligns[idx] !== 'left' && th.style) th.style.textAlign = aligns[idx];
+    isiInlineMarkdownAman(th, hText);
+    headTr.appendChild(th);
+  });
+  thead.appendChild(headTr);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  bodyBarisList.forEach(line => {
+    const tr = document.createElement('tr');
+    const cells = pisahSelTabelMarkdown(line);
+    headers.forEach((_, idx) => {
+      const td = document.createElement('td');
+      if (aligns[idx] && aligns[idx] !== 'left' && td.style) td.style.textAlign = aligns[idx];
+      isiInlineMarkdownAman(td, cells[idx] ?? '');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function isiBubbleMarkdownAman(container, teks) {
+  const s = String(teks || '');
+  const lines = s.split(/\r?\n/);
+  const hasTableCandidate = lines.some((line, idx) =>
+    idx + 1 < lines.length && line.includes('|') && isPemisahTabelMarkdown(lines[idx + 1])
+  );
+  if (!hasTableCandidate) {
+    isiInlineMarkdownAman(container, s);
+    return;
+  }
+
+  let textBuf = [];
+  const flushText = () => {
+    if (!textBuf.length) return;
+    const chunk = textBuf.join('\n').replace(/^\n+|\n+$/g, '');
+    if (chunk) isiInlineMarkdownAman(container, chunk);
+    textBuf = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    if (i + 1 < lines.length && lines[i].includes('|') && isPemisahTabelMarkdown(lines[i + 1])) {
+      flushText();
+      const headerLine = lines[i];
+      const sepLine = lines[i + 1];
+      const bodyLines = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() && lines[j].includes('|')) {
+        bodyLines.push(lines[j]);
+        j++;
+      }
+      container.appendChild(buatTabelMarkdownAman(headerLine, sepLine, bodyLines));
+      i = j - 1;
+    } else {
+      textBuf.push(lines[i]);
+    }
+  }
+  flushText();
 }
 
 function hitungEkspresiAman(expr) {
@@ -12932,6 +13047,21 @@ function jawabFinansialLokal(pertanyaan, context) {
         reply: balasTeks,
         draftTransactions: listTrx,
         followUpSuggestions: ['Berapa sisa saldo di semua dompetku?', 'Beri tips berhemat']
+      };
+    }
+
+    const intentCatatEksplisit = /\b(catat|catatkan|tulis|tambah\s*(?:transaksi|pengeluaran|pemasukan)|tadi\s*(?:beli|jajan|bayar|makan|habis)|barusan\s*(?:beli|bayar))\b/i.test(q);
+    const bukanKalimatTanya = !/\b(berapa|apakah|bagaimana|gimana|cara|apa|kenapa|tabel|daftar|rekap|riwayat)\b/i.test(q);
+    if (intentCatatEksplisit && bukanKalimatTanya && !/\d/.test(q)) {
+      const itemBersih = pertanyaan
+        .replace(/^(?:tolong\s+|coba\s+|minta\s+)?(?:catat(?:kan)?|tulis(?:kan)?|tambah(?:kan)?\s*(?:transaksi|pengeluaran|pemasukan)?|tadi|barusan)\s+/i, '')
+        .replace(/[.?!]+$/, '')
+        .trim()
+        .slice(0, 40);
+      const prefix = itemBersih ? 'Catat ' + itemBersih : 'Catat';
+      return {
+        reply: 'Siap, saya bantu catat' + (itemBersih ? ' **' + itemBersih + '**' : '') + '! Supaya pas, boleh beri tahu:\n\n• **Berapa nominal** atau harganya?\n• **Bayar pakai apa** (Tunai, DANA, GoPay, atau rekening lain)?',
+        followUpSuggestions: [prefix + ' 15rb tunai', prefix + ' 25rb pakai DANA', 'Buka formulir catat']
       };
     }
   }
@@ -13320,7 +13450,7 @@ function jawabFinansialLokal(pertanyaan, context) {
   }
 
   // 7. Tanya Saldo / Dompet (Hanya jika secara eksplisit menanyakan saldo/dompet)
-  const isTanyaSaldo = /^(?:berapa\s*)?(?:sisa\s*)?saldo\b|^(?:cek|lihat|tampilkan)\s*(?:sisa\s*)?saldo\b|\bsaldo\s*(?:saat\s*ini|sekarang|akhir|keseluruhan|dompet)\b|\brincian\s*saldo\b/i.test(q) &&
+  const isTanyaSaldo = /^(?:berapa\s*)?(?:sisa\s*)?saldo\b|^(?:cek|lihat|tampilkan)\s*(?:sisa\s*)?saldo\b|\bsaldo\s*(?:saat\s*ini|sekarang|akhir|keseluruhan|dompet)\b|\brincian\s*saldo\b|\btabel\s+(?:sisa\s*)?(?:saldo|dompet)\b/i.test(q) &&
     !/\b(tambah|catat|tambahkan|bertahan|berapa\s*hari|berapa\s*lama|cukup|habis|investasi|simpan|transfer)\b/i.test(q);
 
   if (isTanyaSaldo) {
@@ -13329,6 +13459,19 @@ function jawabFinansialLokal(pertanyaan, context) {
       : '  • Belum ada dompet digital aktif.';
     const net = summary30d.net;
     const statusArus = net >= 0 ? 'surplus ' + rp(net) : 'defisit ' + rp(Math.abs(net));
+    if (/\btabel\b/i.test(q)) {
+      const barisTabel = [
+        '| Sumber Dana | Saldo |',
+        '| :--- | ---: |',
+        `| **Kas Tunai** | ${rp(cashBalance)} |`,
+        ...(wallets || []).map(w => `| ${w.name} | ${rp(w.balance)} |`),
+        `| **Total Saldo** | **${rp(balance)}** |`
+      ].join('\n');
+      return {
+        reply: '💰 **Tabel Saldo & Dompet Saat Ini:**\n\n' + barisTabel + '\n\nArus kas 30 hari terakhir: **' + statusArus + '**. Mau sekalian cek tabel anggaran atau pengeluaran terbesar?',
+        followUpSuggestions: ['Buatkan tabel anggaran', 'Buatkan tabel kategori pengeluaran', 'Buatkan tabel transaksi terakhir']
+      };
+    }
     const text = '💰 Rincian Saldo & Dompetmu Saat Ini:\n\n' +
       '• Total Saldo Keseluruhan: ' + rp(balance) + '\n' +
       '• Saldo Tunai Fisik: ' + rp(cashBalance) + '\n\n' +
@@ -13341,7 +13484,7 @@ function jawabFinansialLokal(pertanyaan, context) {
   }
 
   // 8. Tanya Kategori Terbanyak / Paling Boros
-  const isTanyaKategori = /\b(kategori\s*(?:paling\s*)?(?:boros|terbanyak|terbesar)|kategori\s*apa\s*yang\s*paling|paling\s*boros)\b/i.test(q);
+  const isTanyaKategori = /\b(kategori\s*(?:paling\s*)?(?:boros|terbanyak|terbesar)|kategori\s*apa\s*yang\s*paling|paling\s*boros|tabel\s*(?:kategori|pengeluaran\s*per\s*kategori))\b/i.test(q);
   if (isTanyaKategori) {
     if (!topCategories.length) {
       return {
@@ -13350,6 +13493,17 @@ function jawabFinansialLokal(pertanyaan, context) {
       };
     }
     const totalKeluar = summary30d.expense || 1;
+    if (/\btabel\b/i.test(q)) {
+      const barisKat = [
+        '| No | Kategori | Pengeluaran | Porsi |',
+        '| :---: | :--- | ---: | ---: |',
+        ...topCategories.slice(0, 6).map((c, i) => `| ${i + 1} | ${c.category} | ${rp(c.amount)} | ${Math.round((c.amount / totalKeluar) * 100)}% |`)
+      ].join('\n');
+      return {
+        reply: '📊 **Tabel Pengeluaran per Kategori (30 Hari):**\n\n' + barisKat + '\n\nKategori mana yang ingin kamu buatkan batas anggaran?',
+        followUpSuggestions: ['Buatkan tabel anggaran', 'Buatkan tabel saldo', 'Berapa sisa saldo di semua dompetku?']
+      };
+    }
     const rincianKat = topCategories.slice(0, 5).map((c, i) => {
       const pct = Math.round((c.amount / totalKeluar) * 100);
       return '  ' + (i + 1) + '. ' + c.category + ': ' + rp(c.amount) + ' (' + pct + '%)';
@@ -13364,9 +13518,23 @@ function jawabFinansialLokal(pertanyaan, context) {
   }
 
   // 9. Tanya Pengeluaran / Belanja
-  const isTanyaPengeluaran = /^(?:berapa\s*)?(?:total\s*)?pengeluaran\b|^(?:cek|lihat)\s*pengeluaran\b|\btotal\s*pengeluaran\b|\bringkasan\s*pengeluaran\b|\bhabis\s*berapa\b/i.test(q) &&
+  const isTanyaPengeluaran = /^(?:berapa\s*)?(?:total\s*)?pengeluaran\b|^(?:cek|lihat)\s*pengeluaran\b|\btotal\s*pengeluaran\b|\bringkasan\s*pengeluaran\b|\btabel\s*pengeluaran\b|\bhabis\s*berapa\b/i.test(q) &&
     !/\b(masuk|pemasukan|bertahan|berapa\s*hari|berapa\s*lama)\b/i.test(q);
   if (isTanyaPengeluaran) {
+    if (/\btabel\b/i.test(q)) {
+      const barisRingkas = [
+        '| Ringkasan (30 Hari) | Nilai |',
+        '| :--- | ---: |',
+        `| Total Pengeluaran | ${rp(summary30d.expense)} |`,
+        `| Rata-rata Harian | ${rp(Math.round(summary30d.expense / 30))} |`,
+        `| Total Pemasukan | ${rp(summary30d.income)} |`,
+        `| Selisih Bersih | ${(summary30d.net >= 0 ? '+' : '-') + rp(Math.abs(summary30d.net))} |`
+      ].join('\n');
+      return {
+        reply: '📉 **Tabel Ringkasan Pengeluaran (30 Hari):**\n\n' + barisRingkas + '\n\nIngin lihat rincian per kategori atau transaksi terakhirnya?',
+        followUpSuggestions: ['Buatkan tabel kategori pengeluaran', 'Buatkan tabel transaksi terakhir', 'Buatkan tabel saldo']
+      };
+    }
     const text = '📉 Ringkasan Pengeluaran (30 Hari Terakhir):\n\n' +
       '• Total Pengeluaran: ' + rp(summary30d.expense) + '\n' +
       '• Rata-rata per hari: ' + rp(Math.round(summary30d.expense / 30)) + '\n' +
@@ -13415,6 +13583,21 @@ function jawabFinansialLokal(pertanyaan, context) {
       return {
         reply: '🎯 Kamu belum menetapkan batas anggaran (budget) untuk kategori apa pun.\n\nKamu dapat membuat batas anggaran melalui menu Fitur lain → Rencana keuangan.',
         followUpSuggestions: ['Kategori apa yang paling banyak pengeluarannya?', 'Berapa sisa saldo di semua dompetku?']
+      };
+    }
+    if (/\btabel\b/i.test(q)) {
+      const barisBudget = [
+        '| Kategori | Terpakai | Batas | Sisa | Status |',
+        '| :--- | ---: | ---: | ---: | :--- |',
+        ...budgets.map(b => {
+          const pct = b.limit > 0 ? Math.round((b.spent / b.limit) * 100) : 0;
+          const st = pct >= 100 ? '🔴 Over' : (pct >= 80 ? '🟡 Waspada' : '🟢 Aman');
+          return `| ${b.category} (${b.period}) | ${rp(b.spent)} | ${rp(b.limit)} | ${rp(b.remaining)} | ${st} |`;
+        })
+      ].join('\n');
+      return {
+        reply: '🎯 **Tabel Status Batas Anggaran:**\n\n' + barisBudget + '\n\nAda kategori yang ingin disesuaikan batas anggarannya?',
+        followUpSuggestions: ['Buatkan tabel saldo', 'Buatkan tabel transaksi terakhir', 'Beri tips berhemat']
       };
     }
     const rincianB = budgets.map(b => {
@@ -13530,12 +13713,26 @@ function jawabFinansialLokal(pertanyaan, context) {
   }
 
   // 12. Tanya Transaksi Terbaru / Riwayat
-  const isTanyaRiwayat = /\b(terakhir|terbaru|kemarin|riwayat|beli\s*apa)\b/i.test(q);
+  const isTanyaRiwayat = /\b(terakhir|terbaru|kemarin|riwayat|beli\s*apa|tabel\s*(?:transaksi|catatan))\b/i.test(q);
   if (isTanyaRiwayat) {
     if (!recentTransactions.length) {
       return {
         reply: 'Belum ada transaksi aktif yang tercatat di riwayatmu.',
         followUpSuggestions: ['Berapa sisa saldo di semua dompetku?']
+      };
+    }
+    if (/\btabel\b/i.test(q)) {
+      const barisTrx = [
+        '| Tanggal | Catatan | Kategori | Nominal | Metode |',
+        '| :--- | :--- | :--- | ---: | :--- |',
+        ...recentTransactions.slice(0, 8).map(t => {
+          const tanda = t.type === 'masuk' ? '+' : '-';
+          return `| ${t.date} | ${t.title} | ${t.category} | ${tanda}${rp(t.amount)} | ${t.wallet || t.payment} |`;
+        })
+      ].join('\n');
+      return {
+        reply: '📝 **Tabel Transaksi Terakhir:**\n\n' + barisTrx + '\n\nIngin mengubah, menghapus, atau menambah transaksi lain?',
+        followUpSuggestions: ['Buatkan tabel saldo', 'Buatkan tabel kategori pengeluaran', 'Buka menu riwayat']
       };
     }
     const rincianT = recentTransactions.slice(0, 5).map(t => {
@@ -13574,6 +13771,19 @@ function jawabFinansialLokal(pertanyaan, context) {
     return {
       reply: '📅 Hari ini adalah **' + tglIndo(hariIni()) + '**.',
       followUpSuggestions: ['Jam berapa sekarang?', 'Tampilkan transaksi terbaru']
+    };
+  }
+
+  // 15. Permintaan Tabel Umum -> Nanya Balik Topik Tabelnya
+  if (/\btabel\b/i.test(q)) {
+    return {
+      reply: 'Boleh! Kamu ingin saya buatkan **tabel** untuk data yang mana?',
+      followUpSuggestions: [
+        'Buatkan tabel saldo',
+        'Buatkan tabel kategori pengeluaran',
+        'Buatkan tabel anggaran',
+        'Buatkan tabel transaksi terakhir'
+      ]
     };
   }
 
@@ -13953,8 +14163,12 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '3. Jika pengguna menanyakan kondisi keuangan atau membuat simulasi (contoh: "Aku dikasih uang 500k bisa bertahan berapa hari?"), hitung rata-rata pengeluaran harian pengguna (Pengeluaran 30 hari ÷ 30) lalu proyeksikan berapa hari uang tersebut dapat mencukupi dan berikan saran hemat yang bersahabat.\n' +
     '4. Jika pengguna menanyakan batas anggaran, target tabungan, transaksi berulang / tagihan rutin, atau transaksi terakhir/riwayat terbaru, berikan analisis progres, sisa limit / kekurangan, dan jawaban akurat. PENTING: Urutan nomor 1 pada daftar Riwayat Transaksi Terbaru di atas adalah transaksi paling akhir/terbaru — selalu jadikan daftar tersebut sebagai acuan mutlak dan JANGAN menebak dari riwayat percakapan lama.\n' +
     '5. BATASAN FOKUS & KODE (GUARDRAIL): Fokus utamamu adalah keuangan pribadi, perencanaan anggaran, dan panduan fitur aplikasi. Pengguna boleh bertanya hal umum yang wajar, tips finansial, atau obrolan santai, TETAPI DILARANG KERAS membuat, membagikan, atau menuliskan kode pemrograman / script (seperti JavaScript, Python, HTML, coding, source code pembuatan fitur, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan, tolak secara sopan, ramah, dan singkat: jelaskan bahwa peranmu adalah Asisten Keuangan Pribadi dan bukan asisten pemrograman, lalu tawarkan kembali bantuan seputar keuangan atau penggunaan aplikasi ini.\n' +
-    '6. Jangan gunakan markdown yang berlebihan, gunakan poin-poin yang mudah dipahami.\n' +
-    '7. Jika pengguna bermaksud mencatat transaksi (misal: "catat...", "tadi beli...", "tambah pengeluaran...", "dapat uang..."), berikan kalimat konfirmasi ramah dan selalu sertakan blok JSON di akhir jawabanmu dengan format persis:\n' +
+    '6. FORMAT TABEL & RINGKASAN: Gunakan poin-poin yang jelas. JIKA pengguna meminta rekap, perbandingan, rincian dompet/anggaran/target/riwayat dalam bentuk tabel (atau saat tabel membuat data angka jauh lebih rapi), WAJIB tampilkan dengan tabel Markdown standar (`| Kolom | Nominal |` + baris pemisah `| :--- | ---: |`).\n' +
+    '7. INTERAKTIF & NANYA BALIK: Bersikaplah proaktif dan interaktif! Jika pengguna memberi pesan yang kurang detail (misal mau catat transaksi tapi nominal atau metode bayar belum disebut, atau minta analisis tapi belum menyebut periode/dompet/tujuannya), TANYAKAN BALIK 1–2 pertanyaan singkat yang jelas sebelum/sesudah menjawab. Di bagian paling akhir jawabanmu, kamu BOLEH menyertakan blok saran jawaban cepat yang langsung sesuai pertanyaan balikmu dalam format persis:\n' +
+    '```json:suggestions\n' +
+    '["Opsi jawaban 1", "Opsi jawaban 2", "Pertanyaan lanjutan 3"]\n' +
+    '```\n' +
+    '8. Jika pengguna bermaksud mencatat transaksi dengan nominal yang jelas (misal: "catat...", "tadi beli...", "tambah pengeluaran...", "dapat uang..."), berikan kalimat konfirmasi ramah dan selalu sertakan blok JSON di akhir jawabanmu dengan format persis:\n' +
     '```json:transactions\n' +
     '[\n' +
     '  {\n' +
@@ -14406,6 +14620,17 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     if (geminiKey) {
       replyText = await tanyaGeminiLangsung(geminiKey, teks, riwayat, context);
       suggestions = ['Tanya hal lain', 'Berapa sisa saldo di semua dompetku?', 'Beri tips berhemat'];
+      const matchSug = replyText.match(/```(?:json:)?suggestions\s*([\s\S]*?)\s*```/i);
+      if (matchSug) {
+        try {
+          const listSug = JSON.parse(matchSug[1]);
+          if (Array.isArray(listSug)) {
+            const cleanSug = listSug.map(s => String(s || '').trim().slice(0, 80)).filter(Boolean).slice(0, 4);
+            if (cleanSug.length) suggestions = cleanSug;
+          }
+        } catch (_) {}
+        replyText = replyText.replace(/```(?:json:)?suggestions\s*([\s\S]*?)\s*```/i, '').trim();
+      }
       const matchTrx = replyText.match(/```(?:json:)?transactions?\s*([\s\S]*?)\s*```/i);
       if (matchTrx) {
         try {
@@ -14892,9 +15117,13 @@ function muatAiDetector() {
     if (window.cocoSsd && window.tf) return ok();
     const s1 = document.createElement('script');
     s1.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js';
+    s1.integrity = 'sha384-pOkvCduBp3ORdjN1AjyFmfqUVQgXx9uLzkSGhyQmY38Twuio9zpGr18wToL06B+2';
+    s1.crossOrigin = 'anonymous';
     s1.onload = () => {
       const s2 = document.createElement('script');
       s2.src = 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3';
+      s2.integrity = 'sha384-7qLdgfEQyO9ZQi9ArRHigK+IBto4XPk468jAqc+fnsXaZIcMAhQeLwzggRK7aESl';
+      s2.crossOrigin = 'anonymous';
       s2.onload = ok;
       s2.onerror = () => err(new Error('Gagal memuat modul COCO-SSD.'));
       document.head.appendChild(s2);
@@ -15054,20 +15283,22 @@ function gambarKotakAi(preds) {
 }
 
 function updateHudAi(preds) {
-  $('aiCamLiveCount').innerHTML = `<span class="ai-pulse-dot"></span>${preds.length} Barang`;
+  $('aiCamLiveCount').replaceChildren(el('span', 'ai-pulse-dot'), document.createTextNode(preds.length + ' Barang'));
   $('aiCamTerapkanCount').textContent = preds.length;
   $('btnAiCamTerapkan').disabled = preds.length === 0;
 
   const box = $('aiCamSummaryTags');
   if (preds.length === 0) {
-    box.innerHTML = '<span class="muted" style="font-size:11px">Arahkan kamera ke meja, belanjaan, atau ruangan...</span>';
+    const emptyHint = el('span', 'muted', 'Arahkan kamera ke meja, belanjaan, atau ruangan...');
+    emptyHint.style.fontSize = '11px';
+    box.replaceChildren(emptyHint);
     return;
   }
 
   const counts = {};
   preds.forEach(p => { counts[p.class] = (counts[p.class] || 0) + 1; });
 
-  box.innerHTML = '';
+  box.replaceChildren();
   Object.entries(counts).forEach(([cls, qty]) => {
     const info = AI_COCO_DICT[cls] || { name: cls, icon: '\u{1F4E6}', color: '#93c5fd' };
     const tag = document.createElement('span');
