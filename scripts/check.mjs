@@ -43,7 +43,7 @@ if (!html.includes('for (let percobaan = 0; percobaan < 2; percobaan++)')) gagal
 if (!headers.includes('microphone=(self)')) gagal('Permissions-Policy harus mengizinkan mikrofon untuk origin situs sendiri.');
 if (headers.includes('microphone=()')) gagal('Permissions-Policy masih memblokir mikrofon untuk semua origin.');
 if (!headers.includes('camera=(self)')) gagal('Permissions-Policy harus mengizinkan kamera untuk origin situs sendiri.');
-if (!headers.includes('Cross-Origin-Opener-Policy')) gagal('Header COOP (Cross-Origin-Opener-Policy) harus ada.');
+if (!headers.includes('Cross-Origin-Opener-Policy: same-origin-allow-popups')) gagal('Header COOP harus same-origin-allow-popups agar popup login Google Drive (OAuth) tidak terputus.');
 if (!headers.includes('X-Permitted-Cross-Domain-Policies')) gagal('Header X-Permitted-Cross-Domain-Policies harus ada.');
 if (!headers.includes('upgrade-insecure-requests')) gagal('CSP harus menyertakan upgrade-insecure-requests.');
 if (!headers.includes('frame-ancestors')) gagal('CSP harus menyertakan frame-ancestors.');

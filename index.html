@@ -2895,16 +2895,18 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   .ai-chat-header{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:8px !important;padding-bottom:10px !important;border-bottom:1px solid var(--ui-line,var(--line,#e2e8f0)) !important;flex-shrink:0 !important;width:100% !important;box-sizing:border-box !important}
   .ai-chat-header button{width:auto !important;max-width:fit-content !important;margin:0 !important;box-shadow:none !important}
   .ai-chat-body{flex:1 1 auto !important;min-height:140px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;padding:10px 4px !important;display:flex !important;flex-direction:column !important;gap:11px !important;overscroll-behavior:contain;box-sizing:border-box !important}
-  .ai-msg{display:flex;flex-direction:column;max-width:88%;word-break:break-word;animation:aiMsgFade .22s ease-out}
+  .ai-msg{display:flex;flex-direction:column;max-width:88%;min-width:0;box-sizing:border-box;word-break:break-word;animation:aiMsgFade .22s ease-out}
   .ai-msg.user{align-self:flex-end;align-items:flex-end}
   .ai-msg.assistant{align-self:flex-start;align-items:flex-start}
-  .ai-msg-bubble{padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
+  .ai-msg.assistant:has(.ai-table-wrap){width:100%;max-width:100%}
+  .ai-msg-bubble{padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+  .ai-msg.assistant:has(.ai-table-wrap) .ai-msg-bubble{width:100%}
   .ai-msg.user .ai-msg-bubble{background:var(--ui-cta,var(--pri,#2563eb));color:var(--ui-on-cta,#fff);border-bottom-right-radius:4px}
   .ai-msg.assistant .ai-msg-bubble{background:var(--ui-soft,color-mix(in srgb,var(--card) 92%,var(--bg)));border:1px solid var(--ui-line,var(--line));border-bottom-left-radius:4px;color:var(--ui-ink,var(--ink))}
-  .ai-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;border-radius:10px;border:1px solid var(--ui-line,var(--line,#e2e8f0));background:var(--ui-card,var(--card-solid,var(--card,#fff)));white-space:normal}
-  .ai-chat-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.45;color:var(--ui-ink,var(--ink,#0f172a));font-variant-numeric:tabular-nums;white-space:normal}
-  .ai-chat-table th,.ai-chat-table td{padding:7px 10px;border-bottom:1px solid var(--ui-line,var(--line,#e2e8f0));text-align:left;vertical-align:top}
-  .ai-chat-table th{font-weight:700;background:var(--ui-soft,var(--ghostbg,rgba(15,23,42,.04)));white-space:nowrap}
+  .ai-table-wrap{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;border-radius:10px;border:1px solid var(--ui-line,var(--line,#e2e8f0));background:var(--ui-card,var(--card-solid,var(--card,#fff)));white-space:normal;word-break:normal;overflow-wrap:normal}
+  .ai-chat-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;line-height:1.45;color:var(--ui-ink,var(--ink,#0f172a));font-variant-numeric:tabular-nums;white-space:normal;word-break:normal;overflow-wrap:normal}
+  .ai-chat-table th,.ai-chat-table td{padding:8px 11px;border-bottom:1px solid var(--ui-line,var(--line,#e2e8f0));text-align:left;vertical-align:middle;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+  .ai-chat-table th{font-weight:700;background:var(--ui-soft,var(--ghostbg,rgba(15,23,42,.04)))}
   .ai-chat-table tr:last-child td{border-bottom:none}
   .ai-msg-time{font-size:10.5px;color:var(--ui-muted,var(--muted));margin-top:3px;padding:0 4px}
   .ai-chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;width:100%;box-sizing:border-box}
@@ -8705,6 +8707,7 @@ function goto(p) {
   if (p === 'catat') $('btnNavCatat').setAttribute('aria-current', 'page');
   else $('btnNavCatat').removeAttribute('aria-current');
   window.scrollTo(0, 0);
+  if (p === 'data' && asalDriveValid()) loadGis().catch(() => {});
   renderSemua();
   gerakkanHalaman(p);
   if(document.documentElement.dataset.uiReady) sinkronDesainRuang(p);
@@ -10191,36 +10194,95 @@ function loadGis() {
   });
 }
 
-async function mintaTokenDrive(interaktif = true) {
-  if (tokenDriveAktif()) return driveToken;
+async function mintaTokenDrive(interaktif = true, promptMode = '') {
+  if (tokenDriveAktif() && !promptMode) return driveToken;
+  if (!navigator.onLine) throw new Error('Perangkat sedang offline. Sambungkan internet untuk memakai Google Drive');
   if (!interaktif) throw new Error('Sesi Drive berakhir. Tekan Simpan ke Drive untuk menghubungkan lagi');
   if (!asalDriveValid()) throw new Error('Login Google Drive memerlukan situs HTTPS yang terdaftar di Google. Jika membuka file HTML langsung, gunakan Export backup');
   await loadGis();
+  if (!window.google?.accounts?.oauth2?.initTokenClient) {
+    throw new Error('Layanan login Google belum siap. Muat ulang halaman lalu coba lagi');
+  }
   return new Promise((ok, err) => {
+    let selesai = false;
+    const selesaiErr = pesan => {
+      if (selesai) return;
+      selesai = true;
+      clearTimeout(timer);
+      err(new Error(pesan));
+    };
+    const timer = setTimeout(() => {
+      selesaiErr('Login Google Drive terlalu lama atau jendela masuk diblokir/terputus. Izinkan popup browser dan coba lagi');
+    }, 120000);
     const client = google.accounts.oauth2.initTokenClient({
       client_id: GDRIVE_CLIENT_ID,
       scope: DRIVE_SCOPE,
       callback: r => {
-        if (r.error) return err(new Error(r.error));
+        if (selesai) return;
+        if (r?.error) {
+          const errKode = String(r.error);
+          if (errKode === 'access_denied') {
+            return selesaiErr('Izin akses Google Drive ditolak. Pastikan akunmu terdaftar sebagai Test User dan centang izin Google Drive saat masuk');
+          }
+          return selesaiErr(r.error_description || errKode);
+        }
+        if (!r?.access_token) {
+          return selesaiErr('Token Google Drive tidak diterima. Coba masuk ulang');
+        }
+        const cekScope = google.accounts.oauth2.hasGrantedAllScopes;
+        if (typeof cekScope === 'function' && !cekScope(r, DRIVE_SCOPE)) {
+          return selesaiErr('Izin akses Google Drive belum dicentang saat login. Tekan Simpan ke Drive lagi lalu centang kotak akses Google Drive');
+        }
+        selesai = true;
+        clearTimeout(timer);
         driveToken = r.access_token;
         driveTokenExp = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
         ok(driveToken);
       },
-      error_callback: e => err(new Error(e.type || 'login dibatalkan'))
+      error_callback: e => {
+        const tipe = String(e?.type || '');
+        if (tipe === 'popup_failed_to_open') {
+          return selesaiErr('Jendela login Google diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi');
+        }
+        if (tipe === 'popup_closed') {
+          return selesaiErr('Jendela login Google ditutup sebelum selesai');
+        }
+        selesaiErr(e?.message || tipe || 'Login Google dibatalkan');
+      }
     });
-    client.requestAccessToken();
+    client.requestAccessToken(promptMode ? { prompt: promptMode } : {});
   });
 }
 
-async function driveFetch(url, opsi = {}, interaktif = true) {
+async function driveFetch(url, opsi = {}, interaktif = true, sudahRetry401 = false) {
   const t = await mintaTokenDrive(interaktif);
   const res = await fetch(url, {
     ...opsi,
     headers: { ...(opsi.headers || {}), Authorization: 'Bearer ' + t }
   });
   if (!res.ok) {
-    if (res.status === 401) { driveToken = null; driveTokenExp = 0; }
-    const e = new Error('Drive ' + res.status);
+    let detail = '';
+    try {
+      const errJson = await res.json();
+      detail = String(errJson?.error?.message || '').trim();
+    } catch (_) {}
+    if (res.status === 401) {
+      driveToken = null;
+      driveTokenExp = 0;
+      if (interaktif && !sudahRetry401) {
+        return driveFetch(url, opsi, true, true);
+      }
+      detail = detail || 'Sesi login Google kedaluwarsa. Tekan Simpan ke Drive untuk masuk ulang';
+    } else if (res.status === 403) {
+      if (/has not been used in project|is disabled/i.test(detail)) {
+        detail = 'Google Drive API belum diaktifkan pada proyek Google Cloud (' + detail.slice(0, 120) + ')';
+      } else if (/insufficient|permission|scope/i.test(detail)) {
+        driveToken = null;
+        driveTokenExp = 0;
+        detail = 'Izin akses Google Drive belum dicentang saat login. Tekan Simpan ke Drive lagi lalu centang izin Google Drive';
+      }
+    }
+    const e = new Error(detail ? ('Drive ' + res.status + ': ' + detail.slice(0, 180)) : ('Drive ' + res.status));
     e.status = res.status;
     throw e;
   }
@@ -10322,8 +10384,10 @@ async function ambilDariDrive() {
 }
 
 function errorDrive(e) {
+  const pesan = e && e.message ? e.message : String(e || 'Kesalahan tidak diketahui');
   renderDriveStatus();
-  alert('Gagal memakai Google Drive: ' + (e && e.message ? e.message : e) + '.');
+  beriPesan('Gagal memakai Google Drive: ' + pesan, true);
+  if (typeof alert === 'function') alert('Gagal memakai Google Drive: ' + pesan + '.');
 }
 
 $('sDriveAuto').value = set.driveAuto ? 'on' : 'off';
@@ -12599,16 +12663,16 @@ function pisahSelTabelMarkdown(baris) {
 
 function isPemisahTabelMarkdown(baris) {
   const s = String(baris || '').trim();
-  if (!s.includes('|') || !s.includes('-')) return false;
+  if (!s.includes('|') || (!s.includes('-') && !s.includes('='))) return false;
   const cells = pisahSelTabelMarkdown(s);
-  return cells.length >= 2 && cells.every(c => /^:?-{2,}:?$/.test(c));
+  return cells.length >= 2 && cells.every(c => /^:?\s*-{1,}\s*:?$|^=+$/.test(c));
 }
 
 function buatTabelMarkdownAman(headerBaris, sepBaris, bodyBarisList) {
   const headers = pisahSelTabelMarkdown(headerBaris);
   const sepCells = pisahSelTabelMarkdown(sepBaris);
   const aligns = headers.map((_, idx) => {
-    const sp = sepCells[idx] || '';
+    const sp = (sepCells[idx] || '').replace(/\s+/g, '');
     if (sp.startsWith(':') && sp.endsWith(':')) return 'center';
     if (sp.endsWith(':')) return 'right';
     return 'left';
@@ -12629,6 +12693,7 @@ function buatTabelMarkdownAman(headerBaris, sepBaris, bodyBarisList) {
 
   const tbody = document.createElement('tbody');
   bodyBarisList.forEach(line => {
+    if (isPemisahTabelMarkdown(line)) return;
     const tr = document.createElement('tr');
     const cells = pisahSelTabelMarkdown(line);
     headers.forEach((_, idx) => {

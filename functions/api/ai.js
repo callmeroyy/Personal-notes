@@ -123,6 +123,16 @@ function fail(status, code, error, headers={}) { return json({ code, error }, st
 function cleanText(value, max=160) {
   return String(value ?? '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
+function cleanMultilineText(value, max=2500) {
+  return String(value ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
 function cleanList(value, maxItems=30, maxLength=60) {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map(item => cleanText(item, maxLength)).filter(Boolean))].slice(0, maxItems);
@@ -351,7 +361,7 @@ async function runInsight(env, payload) {
 }
 
 function validateChat(raw) {
-  const reply = cleanText(raw?.reply, 1500) || 'Maaf, saya belum dapat menganalisis data tersebut saat ini.';
+  const reply = cleanMultilineText(raw?.reply, 2500) || 'Maaf, saya belum dapat menganalisis data tersebut saat ini.';
   const followUpSuggestions = cleanList(raw?.followUpSuggestions, 3, 80);
   const draftTransactions = Array.isArray(raw?.draftTransactions)
     ? raw.draftTransactions.slice(0, 10).map(t => {

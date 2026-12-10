@@ -1168,4 +1168,58 @@ assert.ok(!/json:suggestions/i.test(lastAst.text), 'Blok json:suggestions harus 
 assert.deepEqual(lastAst.suggestions, ['Rp20.000 tunai', 'Rp25.000 pakai DANA'], 'Suggestions harus memakai opsi dinamis dari Gemini');
 run("simpanGeminiKey('')");
 
-console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, dan Backup/Restore BERHASIL!');
+// Test 31: Google Drive OAuth Token & Error Diagnostics
+console.log('Testing Google Drive OAuth scope guard and Drive API error messages...');
+await run(`
+  (async () => {
+    driveToken = null;
+    driveTokenExp = 0;
+    window.google = {
+      accounts: {
+        oauth2: {
+          initTokenClient(cfg) {
+            return {
+              requestAccessToken() {
+                cfg.callback({ access_token: 'tok-no-scope', expires_in: 3600 });
+              }
+            };
+          },
+          hasGrantedAllScopes() { return false; }
+        }
+      }
+    };
+    let errScope = '';
+    try { await mintaTokenDrive(true); } catch (e) { errScope = e.message; }
+    if (!/belum dicentang/i.test(errScope)) throw new Error('Harus mendeteksi scope Drive belum dicentang: ' + errScope);
+
+    window.google.accounts.oauth2.hasGrantedAllScopes = () => true;
+    window.google.accounts.oauth2.initTokenClient = cfg => ({
+      requestAccessToken() {
+        cfg.callback({ access_token: 'tok-valid-drive', expires_in: 3600 });
+      }
+    });
+    const tok = await mintaTokenDrive(true);
+    if (tok !== 'tok-valid-drive') throw new Error('Token valid harus disimpan');
+  })()
+`);
+
+const origFetchDrive = context.fetch;
+context.fetch = async () => ({
+  ok: false,
+  status: 403,
+  json: async () => ({ error: { message: 'Google Drive API has not been used in project 1071189829838 before or it is disabled.' } })
+});
+const driveErrMsg = await run(`
+  (async () => {
+    try {
+      await driveFetch('https://www.googleapis.com/drive/v3/files');
+      return '';
+    } catch (e) {
+      return e.message;
+    }
+  })()
+`);
+context.fetch = origFetchDrive;
+assert.match(driveErrMsg, /Google Drive API belum diaktifkan/i, 'driveFetch 403 harus menampilkan detail error Google Drive API');
+
+console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, Google Drive OAuth, dan Backup/Restore BERHASIL!');

@@ -85,7 +85,7 @@ assert.equal(result.insights.length,1);
 assert.equal(result.insights[0].action.type,'create_budget');
 
 const chatEnv = { AI:{ run:async () => ({ response:{
-  reply:'Total pengeluaranmu dalam 30 hari terakhir adalah Rp900.000 dengan pengeluaran terbesar di kategori Makan.',
+  reply:'Total pengeluaranmu dalam 30 hari terakhir adalah Rp900.000 dengan pengeluaran terbesar di kategori Makan.\n\n| Kategori | Nominal |\n| :--- | ---: |\n| Makan | Rp500.000 |',
   followUpSuggestions:['Kategori apa yang paling banyak?','Berapa sisa saldo saya?']
 } }) } };
 response = await call({ task:'financial_chat', payload:{
@@ -100,6 +100,7 @@ response = await call({ task:'financial_chat', payload:{
 assert.equal(response.status,200);
 result = (await response.json()).data;
 assert.match(result.reply, /Rp900\.000/);
+assert.match(result.reply, /\n\| Kategori \| Nominal \|\n\| :--- \| ---: \|/, 'Tabel Markdown di reply /api/ai harus mempertahankan baris baru');
 assert.equal(result.followUpSuggestions.length, 2);
 
 response = await call({ task:'unknown', payload:{} }, parseEnv);
