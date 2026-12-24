@@ -317,7 +317,8 @@ async function callGeminiApi(apiKey, systemInstruction, userPrompt) {
       ],
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 800
+        maxOutputTokens: 4096,
+        responseMimeType: 'application/json'
       }
     })
   });
@@ -326,7 +327,7 @@ async function callGeminiApi(apiKey, systemInstruction, userPrompt) {
     throw new Error(err.error?.message || ('Gemini HTTP ' + res.status));
   }
   const data = await res.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
   if (!text) throw new Error('Respons Gemini kosong.');
   return text.trim();
 }
@@ -429,6 +430,16 @@ function validateChat(raw) {
   return { reply, followUpSuggestions, draftTransactions, deleteActions, updateActions };
 }
 
+// Model kecil kadang menjawab teks biasa; pakai sebagai reply daripada gagal 502.
+function chatDariModel(result) {
+  try { return validateChat(parseModelResponse(result)); }
+  catch (error) {
+    const teks = result?.response;
+    if (typeof teks !== 'string' || !teks.trim() || teks.trim().startsWith('{') || teks.trim().startsWith('```')) throw error;
+    return validateChat({ reply: teks });
+  }
+}
+
 async function runChat(env, payload) {
   const message = cleanText(payload?.message, 500);
   if (!message) throw new Error('Pesan pertanyaan tidak boleh kosong.');
@@ -458,11 +469,33 @@ async function runChat(env, payload) {
     })) : [],
     budgets: Array.isArray(contextData.budgets) ? contextData.budgets.slice(0, 8).map(b => ({
       category: cleanText(b?.category, 40),
+      period: b?.period === 'minggu' ? 'minggu' : 'bulan',
       limit: safeNumber(b?.limit) ?? 0,
       spent: safeNumber(b?.spent) ?? 0,
       remaining: safeNumber(b?.remaining, { min: -Number.MAX_SAFE_INTEGER }) ?? 0
     })) : [],
-    recentTransactions: Array.isArray(contextData.recentTransactions) ? contextData.recentTransactions.slice(0, 15).map(r => ({
+    targets: Array.isArray(contextData.targets) ? contextData.targets.slice(0, 10).map(t => ({
+      name: cleanText(t?.name, 60),
+      target: safeNumber(t?.target) ?? 0,
+      collected: safeNumber(t?.collected) ?? 0,
+      percent: safeNumber(t?.percent, { max: 100 }) ?? 0,
+      deadline: validDate(t?.deadline) ? t.deadline : null,
+      weeklyDeposit: safeNumber(t?.weeklyDeposit)
+    })) : [],
+    recurring: Array.isArray(contextData.recurring) ? contextData.recurring.slice(0, 15).map(r => ({
+      name: cleanText(r?.name, 60),
+      type: r?.type === 'masuk' ? 'masuk' : 'keluar',
+      category: cleanText(r?.category, 40),
+      period: r?.period === 'minggu' ? 'minggu' : 'bulan',
+      amount: safeNumber(r?.amount) ?? 0
+    })) : [],
+    monthly: Array.isArray(contextData.monthly) ? contextData.monthly.slice(0, 6).map(m => ({
+      month: cleanText(m?.month, 7),
+      income: safeNumber(m?.income) ?? 0,
+      expense: safeNumber(m?.expense) ?? 0,
+      topCategories: Array.isArray(m?.topCategories) ? m.topCategories.slice(0, 5).map(c => ({ category: cleanText(c?.category, 40), amount: safeNumber(c?.amount) ?? 0 })) : []
+    })) : [],
+    recentTransactions: Array.isArray(contextData.recentTransactions) ? contextData.recentTransactions.slice(0, 30).map(r => ({
       id: cleanText(r?.id, 50),
       date: validDate(r?.date) ? r.date : '',
       title: cleanText(r?.title, 60),
@@ -489,6 +522,7 @@ Pengetahuan Lengkap Seluruh Fitur Aplikasi Catatan Keuangan:
 8. Keamanan & Backup Data: Kunci aplikasi dengan PIN (Web Crypto SHA-256 + salt), sensor privasi saldo, backup JSON lengkap terenkripsi AES-GCM, dan sinkronisasi Google Drive.
 9. Smart Input & Chat AI: Input teks/suara mikrofon, draf AI instan, serta pencatatan, pengeditan, atau penghapusan transaksi langsung dari chat.
 10. PWA & Offline: 100% Progressive Web App yang dapat diinstal di HP/Desktop dan bekerja penuh secara offline tanpa internet.
+11. Lainnya di Beranda & menu: Proyeksi 30 hari, Ringkasan minggu ini, Kalender cashflow, kartu Insight AI, Pengingat harian, foto/OCR struk, dan deteksi barang lewat kamera AI.
 
 Instruksi:
 1. Jawab pertanyaan pengguna secara ramah, ringkas, dan solutif.
@@ -499,6 +533,7 @@ Instruksi:
 6. Jika pengguna bermaksud mengubah/mengedit nominal, kategori, dompet, atau judul transaksi (misal: "ubah bensin tadi jadi 35rb", "ganti kategori makan jadi Jajan", "penyesuaian saldo 500k tambahkan 100k"), cocokkan transaksi di "recentTransactions" lalu sertakan di array "updateActions" beserta data barunya. Jika pengguna meminta MENAMBAHKAN atau MENGURANGI nominal transaksi yang ada (misal: 500k ditambah 100k), hitung nominal baru hasil penambahan/pengurangan tersebut (misal: newAmount: 600000). Pastikan draftTransactions KOSONG jika menggunakan updateActions.
 7. Jika pengguna menyapa, menanyakan identitasmu ("siapa kamu"), atau menanyakan hal umum seputar keuangan/keseharian, jawab dengan ramah dan sopan.
 8. FORMAT TABEL & NANYA BALIK: Jika pengguna meminta tabel atau ringkasan angka komparatif (saldo dompet, pengeluaran kategori, budget, riwayat transaksi), gunakan tabel Markdown standar ('| Kolom | Nominal |' dengan baris pemisah '| :--- | ---: |') di dalam field "reply". Selain itu, bersikaplah interaktif: jika permintaan pengguna masih kurang detail (misal nominal/dompet belum disebut atau butuh klarifikasi), TANYAKAN BALIK 1–2 pertanyaan singkat di "reply" dan isi "followUpSuggestions" dengan 2–3 pilihan jawaban cepat yang relevan agar pengguna tinggal klik.
+ANALISIS & SARAN: saat diminta analisa/evaluasi/saran, bandingkan antar bulan memakai "monthly", sertakan tabel Markdown, lalu beri 2-3 saran konkret bernominal (termasuk progres "targets", sisa "budgets", dan tagihan "recurring").
 9. BATASAN RUANG LINGKUP & KODE (GUARDRAIL): Kamu adalah Asisten Keuangan Pribadi dan panduan aplikasi Catatan Keuangan, BUKAN asisten pemrograman/coding. DILARANG membuat, membagikan, atau menuliskan kode pemrograman / source code (seperti JavaScript, Python, HTML, script fungsi, tutorial coding, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan dan fitur aplikasi ini, tolak secara sopan dan ramah: jelaskan bahwa tugasmu berfokus sebagai asisten keuangan pribadi untuk membantu mengelola uang dan fitur aplikasi, lalu tawarkan kembali bantuan seputar catatan keuangan atau fitur aplikasi.
 10. Keluarkan satu objek JSON valid dengan format tepat:
 {"reply": "teks jawaban", "followUpSuggestions": ["pertanyaan lanjutan 1", "pertanyaan lanjutan 2"], "draftTransactions": [], "deleteActions": [], "updateActions": []}`;
@@ -531,16 +566,16 @@ Instruksi:
     const result = await env.AI.run(MODEL, {
       messages,
       temperature: 0.3,
-      max_tokens: 520
+      max_tokens: 1500
     });
-    return validateChat(parseModelResponse(result));
+    return chatDariModel(result);
   } catch (_) {
     const result = await env.AI.run(MODEL, {
       messages,
       temperature: 0.2,
-      max_tokens: 420
+      max_tokens: 1500
     });
-    return validateChat(parseModelResponse(result));
+    return chatDariModel(result);
   }
 }
 

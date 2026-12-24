@@ -97,6 +97,13 @@ const document = {
   createTextNode: text => ({ textContent: text })
 };
 
+// Fixture bertanggal November 2026; jam dibekukan (tetap berjalan) supaya jendela "30 hari" tidak meleset.
+const geserJam = Date.parse('2026-11-20T12:00:00+07:00') - Date.now();
+class JamTes extends Date {
+  constructor(...args) { super(...(args.length ? args : [Date.now() + geserJam])); }
+  static now() { return Date.now() + geserJam; }
+}
+
 const context = {
   window: { crypto: globalThis.crypto },
   crypto: globalThis.crypto,
@@ -145,7 +152,7 @@ const context = {
   setInterval: () => 1,
   clearInterval: () => {},
   Intl,
-  Date,
+  Date: JamTes,
   Math,
   Number,
   String,
@@ -1221,5 +1228,22 @@ const driveErrMsg = await run(`
 `);
 context.fetch = origFetchDrive;
 assert.match(driveErrMsg, /Google Drive API belum diaktifkan/i, 'driveFetch 403 harus menampilkan detail error Google Drive API');
+
+// Regresi chat AI
+await run(`(async () => {
+  db.dompet = [{ id: 'w-d', nama: 'DANA', jenis: 'wallet', arsip: false, saldoAwal: 500000 }];
+  db.transaksi = [
+    { id: 'bensin', ts: 1, tanggal: hariIni(), tipe: 'keluar', judul: 'Bensin', kategori: 'Transport', total: 20000, cara: 'tunai', tunai: null, items: [{ nama: 'Bensin', qty: 1, harga: 20000 }] },
+    { id: 'pasar', ts: 2, tanggal: hariIni(), tipe: 'keluar', judul: 'Pasar', kategori: 'Belanja', total: 30000, cara: 'tunai', tunai: null, items: [{ nama: 'A', qty: 1, harga: 10000 }, { nama: 'B', qty: 1, harga: 20000 }] }
+  ];
+})()`);
+assert.equal(run("deteksiAksiEditTrx('tambah pengeluaran bensin 20rb')"), null, 'Catat baru tidak boleh jadi edit');
+assert.equal(run("updateTransaksiLangsung('pasar', { amount: 50000 }).ok"), false, 'Nominal keranjang tidak boleh ditimpa');
+assert.equal(run("updateTransaksiLangsung('bensin', { walletName: 'Tidak Ada' }).ok"), false, 'Dompet tak dikenal harus ditolak');
+assert.equal(run("updateTransaksiLangsung('bensin', ubahDariAi({ targetId: 'bensin', newWalletName: 'DANA' }, '').changes).ok"), true);
+assert.equal(run("db.transaksi[0].dompetId"), 'w-d', 'Pindah dompet harus benar-benar diterapkan');
+assert.equal(run("ubahDariAi({ targetId: 'bensin', newDate: '2026-11-01' }, '').changes.date"), '2026-11-01');
+assert.equal(run("drafDariAi({ title: 'Kopi', amount: 5000, paymentMethod: 'tunai' }, 'kopi tunai, pulsa pakai dana', false).paymentMethod"), 'tunai');
+assert.equal(run('siapkanKonteksAiChat()').monthly[0].expense, 50000);
 
 console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, Google Drive OAuth, dan Backup/Restore BERHASIL!');

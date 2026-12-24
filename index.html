@@ -2049,14 +2049,12 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     gap: 4px !important;
     z-index: 50 !important;
 
-    /* Permukaan kaca bening bersih; elemen di belakang tetap terburam halus oleh backdrop-filter */
-    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #ffffff))) 34%, transparent) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-    backdrop-filter: blur(20px) saturate(160%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.55) !important;
-    box-shadow:
-      0 10px 30px -8px rgba(15, 23, 42, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+    /* Kaca bening: hampir tanpa blur, latar tetap terlihat jelas */
+    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #ffffff))) 10%, transparent) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(180%) !important;
+    backdrop-filter: blur(3px) saturate(180%) !important;
+    border: 0 !important;
+    box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.22) !important;
 
     isolation: isolate;
     transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
@@ -2067,21 +2065,17 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   html[data-gaya="retro"] nav.bottom,
   html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom,
   html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom {
-    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 44%, transparent) !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
-    box-shadow:
-      0 12px 32px -6px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 18%, transparent) !important;
+    border: 0 !important;
+    box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.45) !important;
   }
 
   @media (prefers-color-scheme: dark) {
     html:is([data-tema="auto"],:not([data-tema])) nav.bottom,
     html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom {
-      background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 44%, transparent) !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
-      box-shadow:
-        0 12px 32px -6px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+      background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #0f1422))) 18%, transparent) !important;
+      border: 0 !important;
+      box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.45) !important;
     }
   }
 
@@ -2091,6 +2085,9 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
       background: color-mix(in srgb, var(--ui-solid, var(--card-solid, var(--card, #ffffff))) 90%, transparent) !important;
     }
   }
+
+  /* Halo tipis agar label tetap terbaca di atas kaca bening */
+  nav.bottom .tab{text-shadow:0 0 6px var(--ui-solid, var(--card-solid, #fff)),0 0 2px var(--ui-solid, var(--card-solid, #fff))}
 
   /* Tab item navbar kaca clean */
   nav.bottom .tab,
@@ -2197,10 +2194,9 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
       color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 82%, #000) 100%
     ) !important;
     color: var(--ui-on-cta, #ffffff) !important;
-    border: 2px solid rgba(255, 255, 255, 0.65) !important;
+    border: 0 !important;
     box-shadow:
-      0 8px 22px -4px color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 45%, transparent),
-      inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+      0 8px 22px -4px color-mix(in srgb, var(--ui-cta, var(--pri, #2563eb)) 45%, transparent) !important;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
     z-index: 2 !important;
   }
@@ -2227,13 +2223,13 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   html[data-gaya="retro"] nav.bottom .nav-plus,
   html#financeApp[data-ui="ruang"][data-tema="dark"] nav.bottom .nav-plus,
   html#financeApp[data-ui="ruang"][data-gaya="retro"] nav.bottom .nav-plus {
-    border: 2px solid rgba(255, 255, 255, 0.2) !important;
+    border: 0 !important;
   }
 
   @media (prefers-color-scheme: dark) {
     html:is([data-tema="auto"],:not([data-tema])) nav.bottom .nav-plus,
     html#financeApp[data-ui="ruang"]:is([data-tema="auto"],:not([data-tema])) nav.bottom .nav-plus {
-      border: 2px solid rgba(255, 255, 255, 0.2) !important;
+      border: 0 !important;
     }
   }
 
@@ -3644,6 +3640,65 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     font-size: 42px;
     margin-bottom: 8px;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  /* ===== LIQUID GLASS (khusus gaya Glass): kaca air bening ala iPhone ===== */
+  html#financeApp[data-ui="ruang"][data-gaya="glass"]{
+    --lg-rgb:255 255 255;--lg-drop:rgba(31,56,100,.22);--lg-blur:3px;
+    --glass-line:rgba(60,60,67,.1);--ui-radius:28px;
+    --shadow:0 12px 32px -14px var(--lg-drop);
+    --ui-shadow:var(--shadow);
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"][data-efek="sedang"]{--lg-blur:2px}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"][data-efek="ultra"]{--lg-blur:5px}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"]:is([data-tema="dark"],[data-adaptif="gelap"]){
+    --lg-rgb:28 36 56;--lg-drop:rgba(0,0,0,.55);
+  }
+  @media (prefers-color-scheme:dark){
+    html#financeApp[data-ui="ruang"][data-gaya="glass"][data-tema="auto"]:not([data-adaptif="terang"]){
+      --lg-rgb:28 36 56;--lg-drop:rgba(0,0,0,.55);
+    }
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] :is(.card,.stat){
+    background-color:rgb(var(--lg-rgb) / calc(var(--kaca) * .22));
+    background-image:none;border:0;
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"]:not([data-efek="tanpa"]) :is(.card,.stat){
+    -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(180%);backdrop-filter:blur(var(--lg-blur)) saturate(180%);
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"]:not([data-efek="tanpa"]) dialog{
+    background-color:rgb(var(--lg-rgb) / .66);
+    -webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%);
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] nav.bottom{
+    border-radius:999px !important;
+    background:rgb(var(--lg-rgb) / .08) !important;
+    border:0 !important;box-shadow:var(--shadow) !important;
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] nav.bottom .tab{border-radius:999px !important}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] nav.bottom .tab:is(.aktif,[aria-current="page"]){
+    background:rgb(var(--lg-rgb) / .45) !important;
+    box-shadow:0 4px 12px -6px var(--lg-drop) !important;
+  }
+  /* Tombol: biru iOS berbentuk kapsul dengan pantulan kaca, ganti hitam/putih pekat */
+  html#financeApp[data-ui="ruang"][data-gaya="glass"]:not([data-adaptif]){--ui-cta:#0a6fe8;--ui-on-cta:#fff}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] button:not(.tab):not(.nav-plus):not(.ui-side-link):not(.ui-help):not(.style-choice):not(.provider-choice):not(.money-tab):not(.note-palette-btn):not(.note-filter-chip):not(.note-action-btn):not(.cal-day):not(.ghost):not(.sec):not(.del){
+    border:0 !important;border-radius:999px !important;background-image:none !important;
+    box-shadow:0 8px 20px -10px var(--lg-drop) !important;
+  }
+  /* Permukaan berefek lensa (kelas dipasang skrip lensaKaca): tepi bersih tanpa garis putih */
+  html#financeApp[data-ui="ruang"][data-gaya] .lensa.lensa{
+    border-color:transparent !important;box-shadow:0 12px 30px -12px rgba(0,0,0,.3) !important;
+  }
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] #beranda .saldo-hero{border:0 !important}
+  #fabAiChat.lensa.lensa{border:0 !important}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] button.ui-help{border-color:transparent !important;background:var(--ui-soft) !important}
+  /* Lingkaran hias di latar disembunyikan agar tampilannya bersih */
+  html[data-gaya="glass"] #styleDecor::before,
+  html[data-gaya="glass"] #styleDecor::after{display:none}
+  @media (prefers-reduced-transparency:reduce){
+    html#financeApp[data-ui="ruang"][data-gaya="glass"] :is(.card,.stat,dialog){background-color:rgb(var(--lg-rgb) / .95)}
+    html#financeApp[data-ui="ruang"][data-gaya="glass"] nav.bottom{background:rgb(var(--lg-rgb) / .92) !important}
   }
 </style>
 
@@ -11926,8 +11981,26 @@ function siapkanKonteksAiChat() {
     };
   });
 
+  const perBulan = new Map();
+  semua.forEach(x => {
+    const bulan = String(x.tanggal).slice(0, 7);
+    let r = perBulan.get(bulan);
+    if (!r) perBulan.set(bulan, r = { month: bulan, income: 0, expense: 0, kategori: new Map() });
+    if (x.tipe === 'masuk') r.income += x.total;
+    else { r.expense += x.total; r.kategori.set(x.kategori, (r.kategori.get(x.kategori) || 0) + x.total); }
+  });
+  const rekapBulanan = [...perBulan.values()]
+    .sort((a, b) => b.month.localeCompare(a.month))
+    .slice(0, 6)
+    .map(r => ({
+      month: r.month,
+      income: Math.round(r.income),
+      expense: Math.round(r.expense),
+      topCategories: [...r.kategori].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([category, amount]) => ({ category, amount: Math.round(amount) }))
+    }));
+
   const riwayatTerbaru = urutTerbaru(semua)
-    .slice(0, 15)
+    .slice(0, 60)
     .map(x => ({
       id: x.id,
       date: x.tanggal,
@@ -11953,6 +12026,7 @@ function siapkanKonteksAiChat() {
     budgets: daftarBudget,
     targets: daftarTarget,
     recurring: daftarBerulang,
+    monthly: rekapBulanan,
     recentTransactions: riwayatTerbaru
   };
 }
@@ -12182,12 +12256,19 @@ function updateTransaksiLangsung(id, changes = {}) {
   const kat = changes.category || x.kategori;
   const judul = (changes.title != null && String(changes.title).trim()) ? String(changes.title).trim() : x.judul;
   const amount = (changes.amount != null && Number(changes.amount) > 0) ? Number(changes.amount) : x.total;
-  const cara = changes.paymentMethod ? (changes.paymentMethod === 'nontunai' ? 'nontunai' : 'tunai') : x.cara;
+  const metode = changes.paymentMethod || (changes.walletName ? (/^(tunai|cash)$/i.test(changes.walletName) ? 'tunai' : 'nontunai') : '');
+  const cara = metode ? (metode === 'nontunai' ? 'nontunai' : 'tunai') : x.cara;
+  const banyakBarang = Array.isArray(x.items) && x.items.length > 1;
+  if (banyakBarang && amount !== x.total) return { ok: false, error: 'Transaksi ini berisi beberapa barang. Ubah nominalnya lewat Form Edit.' };
+  if (tunaiMengubahStok(x) && (amount !== x.total || cara !== x.cara || tipe !== x.tipe)) return { ok: false, error: 'Transaksi ini melacak pecahan uang fisik. Ubah lewat Form Edit.' };
 
   let dompetId = x.dompetId;
   if (cara === 'nontunai') {
     if (changes.walletId) dompetId = changes.walletId;
-    else if (changes.walletName) dompetId = idDompetDariNama(changes.walletName) || dompetId;
+    else if (changes.walletName) {
+      dompetId = idDompetDariNama(changes.walletName);
+      if (!dompetId) return { ok: false, error: 'Dompet "' + changes.walletName + '" belum ada. Tambahkan dulu di menu Uangku.' };
+    }
   } else {
     dompetId = null;
   }
@@ -12200,6 +12281,9 @@ function updateTransaksiLangsung(id, changes = {}) {
   if (errDompet) return { ok: false, error: errDompet };
 
   const sebelum = JSON.parse(JSON.stringify(db.transaksi));
+  const nominalBerubah = amount !== x.total;
+  const judulBerubah = judul !== x.judul;
+  if (x.tunai && (nominalBerubah || cara !== x.cara || tipe !== x.tipe)) x.tunai = null;
   x.tipe = tipe;
   x.tanggal = tgl;
   x.kategori = kat;
@@ -12207,10 +12291,9 @@ function updateTransaksiLangsung(id, changes = {}) {
   x.total = amount;
   x.cara = cara;
   x.dompetId = dompetId;
-  if (Array.isArray(x.items) && x.items.length) {
-    x.items[0].nama = judul;
-    x.items[0].harga = amount;
-    x.items[0].hargaTotal = amount;
+  if (!banyakBarang && x.items?.length) {
+    if (judulBerubah) x.items[0].nama = judul;
+    if (nominalBerubah) Object.assign(x.items[0], { qty: 1, satuan: '', harga: amount, hargaTotal: amount });
   }
 
   if (!simpan()) {
@@ -12357,8 +12440,7 @@ function deteksiAksiEditTrx(teks, list = db.transaksi) {
   if (!target) return null;
 
   const raw = teks.toLowerCase();
-  const isEdit = /\b(ubah|ganti|edit|koreksi|perbaiki|revisi|tambah(?:kan)?|kurang(?:i|kan)?|naik(?:kan)?|turun(?:kan)?)\b/i.test(raw);
-  if (!isEdit) return null;
+  const isEdit = /\b(ubah|ganti|edit|koreksi|perbaiki|revisi|kurang(?:i|kan)?|naik(?:kan)?|turun(?:kan)?)\b/i.test(raw);
 
   const changes = {};
   const oldValues = {};
@@ -12367,6 +12449,9 @@ function deteksiAksiEditTrx(teks, list = db.transaksi) {
   const mTambah = raw.match(/\b(?:tambah(?:kan)?|naik(?:kan)?)\s+(?:sebesar\s+)?(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i) ||
                   raw.match(/\b(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\s*(?:di-?tambah(?:kan)?)\b/i);
   const mKurang = raw.match(/\b(?:kurang(?:i|kan)?|turun(?:kan)?)\s+(?:sebesar\s+)?(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i);
+
+  const isTambahNominal = mTambah && !/\btambah(?:kan)?\s+(?:transaksi|pengeluaran|pemasukan|catatan)\b/i.test(raw);
+  if (!isEdit && !isTambahNominal) return null;
 
   if (mTambah) {
     let n = parseFloat(mTambah[1].replace(',', '.'));
@@ -12710,7 +12795,7 @@ function buatTabelMarkdownAman(headerBaris, sepBaris, bodyBarisList) {
 }
 
 function isiBubbleMarkdownAman(container, teks) {
-  const s = String(teks || '');
+  const s = String(teks || '').replace(/^#{1,6}\s+(.+?)\s*$/gm, (_, h) => '**' + h.replace(/\*\*/g, '') + '**').replace(/^(\s*)[*-]\s+/gm, '$1• ');
   const lines = s.split(/\r?\n/);
   const hasTableCandidate = lines.some((line, idx) =>
     idx + 1 < lines.length && line.includes('|') && isPemisahTabelMarkdown(lines[idx + 1])
@@ -13025,6 +13110,18 @@ function renderPesanAiChat() {
             el('span', 'ai-chat-diff-new', act.changes.title)
           );
           r.append(el('span', null, 'Judul:'), valWrap);
+          diffBox.appendChild(r);
+        }
+
+        if (act.changes && act.changes.date) {
+          const r = el('div', 'ai-chat-diff-row');
+          const valWrap = el('span');
+          valWrap.append(
+            el('span', 'ai-chat-diff-old', act.oldValues?.date ? tglIndo(act.oldValues.date) : '-'),
+            document.createTextNode(' ➔ '),
+            el('span', 'ai-chat-diff-new', tglIndo(act.changes.date))
+          );
+          r.append(el('span', null, 'Tanggal:'), valWrap);
           diffBox.appendChild(r);
         }
 
@@ -13437,7 +13534,7 @@ function jawabFinansialLokal(pertanyaan, context) {
 
   // 6c. Analisis & Cek Dompet Khusus (DANA, GoPay, OVO, Tunai, dsb.)
   const mDompetTanya = q.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius|tunai|cash)\b/i);
-  const isKueriDompetSpesifik = mDompetTanya && /\b(saldo|analisis|cek|lihat|tampilkan|pengeluaran|pemasukan|riwayat|berapa|mutasi|laporan|kondisi)\b/i.test(q) &&
+  const isKueriDompetSpesifik = mDompetTanya && !/\bdana\s*darurat\b/i.test(q) && /\b(saldo|analisis|cek|lihat|tampilkan|pengeluaran|pemasukan|riwayat|berapa|mutasi|laporan|kondisi)\b/i.test(q) &&
     !/\b(ubah|ganti|edit|catat|tulis|tambah|pake|pakai|bayar|beli|jajan)\b/i.test(q);
 
   if (isKueriDompetSpesifik) {
@@ -13490,7 +13587,7 @@ function jawabFinansialLokal(pertanyaan, context) {
       katDompetMap.set(t.kategori, (katDompetMap.get(t.kategori) || 0) + (t.total || 0));
     });
     const topKatDompet = [...katDompetMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const trxTerakhir = trxDompet.length ? trxDompet[trxDompet.length - 1] : null;
+    const trxTerakhir = urutTerbaru(trxDompet)[0] || null;
 
     let rincianAnalisis = '💳 **Analisis Keuangan Dompet ' + targetWallet.name + ':**\n\n' +
       '• **Saldo Saat Ini**: ' + rp(targetWallet.balance) + '\n' +
@@ -14192,9 +14289,13 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     ? context.recurring.map(r => `${r.name} (${r.type}, ${r.period}): ${rp(r.amount)} [kategori ${r.category}]`).join('; ')
     : 'Belum ada transaksi berulang';
 
+  const bulananStr = (context.monthly || []).map(m =>
+    `${m.month}: masuk ${rp(m.income)}, keluar ${rp(m.expense)}` + (m.topCategories.length ? ` [${m.topCategories.map(c => c.category + ' ' + rp(c.amount)).join(', ')}]` : '')
+  ).join('\n') || 'Belum ada data';
+
   const recentStr = context.recentTransactions && context.recentTransactions.length
-    ? context.recentTransactions.slice(0, 15).map((t, idx) =>
-        `${idx + 1}. [${t.date}] ${t.title} (${t.type === 'masuk' ? '+' : '-'}${rp(t.amount)}, ${t.category}, ${t.wallet || t.payment})`
+    ? context.recentTransactions.slice(0, 60).map((t, idx) =>
+        `${idx + 1}. [${t.date}] ${t.title} (${t.type === 'masuk' ? '+' : '-'}${rp(t.amount)}, ${t.category}, ${t.wallet || t.payment}) {id:${t.id}}`
       ).join('\n')
     : 'Belum ada transaksi aktif';
 
@@ -14209,6 +14310,7 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '• Batas Anggaran: ' + budgetsStr + '\n' +
     '• Target Tabungan: ' + targetsStr + '\n' +
     '• Transaksi Berulang: ' + recurringStr + '\n\n' +
+    'Rekap per bulan (terbaru dulu, bulan pertama mungkin belum genap):\n' + bulananStr + '\n\n' +
     'Riwayat Transaksi Terbaru (URUTAN 1 = transaksi PALING AKHIR / TERBARU):\n' +
     recentStr + '\n\n' +
     'Pengetahuan Lengkap Seluruh Fitur Aplikasi ' + namaKeuanganTampil() + ':\n' +
@@ -14221,7 +14323,8 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '7. Tampilan & Personalisasi: Kustomisasi Nama Keuangan (misal "Keuangan Roy", "Kas Toko", dll) yang tampil dinamis di header dan tab, 23 gaya visual eksklusif (Ruang Ide, Midnight Gold, Matcha Zen, Glass transparan, Neobrutal, Blok Pixel, Retro Terminal, Soft UI, Paper, Minimal Flat, Orbit, Sakura, Ocean, Pop, Spider, dll), mode tema Terang/Gelap/Auto, 3 pilihan layout, dan gambar latar belakang kustom.\n' +
     '8. Keamanan & Backup Data: Kunci aplikasi dengan PIN 4-6 digit (Web Crypto SHA-256 + cryptographic salt), mode privasi sensor saldo (sembunyikan angka), backup data JSON lengkap, enkripsi file backup AES-GCM dengan password, dan sinkronisasi Google Drive (manual & otomatis).\n' +
     '9. Smart Input & Interaksi AI: Input cepat via teks bebas atau rekaman suara mikrofon, draf AI instan, serta kemampuan mencatat, mengedit, atau menghapus transaksi langsung dari ruang obrolan chat AI ini.\n' +
-    '10. PWA & Privasi: 100% Progressive Web App yang dapat diinstal di HP/Desktop, bekerja penuh 100% secara offline tanpa internet, dan seluruh data tersimpan privat di perangkat pengguna tanpa server pusat pelacak.\n\n' +
+    '10. PWA & Privasi: 100% Progressive Web App yang dapat diinstal di HP/Desktop, bekerja penuh 100% secara offline tanpa internet, dan seluruh data tersimpan privat di perangkat pengguna tanpa server pusat pelacak.\n' +
+    '11. Lainnya: Proyeksi 30 hari, Ringkasan minggu ini, Kalender cashflow (menu Grafik), kartu Insight AI, Pengingat harian, foto & OCR struk, dan deteksi barang lewat kamera AI.\n\n' +
     'Instruksi:\n' +
     '1. Jawab pertanyaan pengguna dalam bahasa Indonesia yang ramah, terstruktur, dan nyaman dibaca di layar HP.\n' +
     '2. Jika pengguna menanyakan tentang fitur aplikasi, cara kerja, atau panduan penggunaan fitur apa pun (seperti sticky notes, transfer saldo, paylater, backup drive, kunci PIN, tema 23 gaya, status catatan aktif/nonaktif, ekspor PDF/Excel, dll.), jelaskan secara ramah, lengkap, terstruktur, dan tepat sasaran sesuai pengetahuan fitur di atas.\n' +
@@ -14247,7 +14350,12 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '  }\n' +
     ']\n' +
     '```\n' +
-    'Jika pembayaran tunai, isi paymentMethod "tunai" dan walletName null. Jika pembayaran menggunakan e-wallet atau rekening bank (seperti DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll), selalu set paymentMethod "nontunai" dan walletName sesuai nama dompet/bank tersebut.';
+    'Jika pembayaran tunai, isi paymentMethod "tunai" dan walletName null. Jika pembayaran menggunakan e-wallet atau rekening bank (seperti DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll), selalu set paymentMethod "nontunai" dan walletName sesuai nama dompet/bank tersebut. Untuk belanja beberapa barang dalam satu transaksi, tambahkan "items": [{"nama","qty","satuan","harga","hargaTotal"}].\n' +
+    '9. MENGUBAH transaksi yang sudah ada (nominal, judul, kategori, dompet, tanggal): JANGAN pakai blok transactions. Sertakan blok berikut, targetId diambil dari {id:...} pada riwayat, isi hanya field yang berubah, newAmount = nominal akhir:\n' +
+    '```json:update\n[{"targetId":"ID","title":"judul lama","newAmount":35000,"newTitle":"...","newCategory":"...","newWalletName":"DANA atau Tunai","newDate":"YYYY-MM-DD"}]\n```\n' +
+    '10. MENGHAPUS transaksi: sertakan blok berikut. Perubahan dan penghapusan baru berlaku setelah pengguna menekan tombol konfirmasi, jadi jangan bilang sudah diubah/dihapus.\n' +
+    '```json:delete\n[{"targetId":"ID","title":"judul"}]\n```\n' +
+    '11. ANALISA & SARAN: saat diminta analisa, evaluasi, atau saran, berikan (a) ringkasan singkat, (b) tabel Markdown perbandingan antar bulan atau per kategori, (c) temuan penting, (d) 2-3 saran konkret bernominal yang mengaitkan anggaran, target tabungan, dan tagihan rutin. Arahkan ke fitur aplikasi yang relevan. Hitung hanya dari data di atas.';
 
   let historyText = '';
   if (Array.isArray(history) && history.length) {
@@ -14290,8 +14398,8 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
         body: JSON.stringify({
           contents,
           generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1000
+            temperature: 0.4,
+            maxOutputTokens: 4096
           }
         }),
         signal: controller.signal
@@ -14334,7 +14442,7 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
       }
 
       const data = await res.json();
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      const reply = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
       if (!reply) throw new Error('Respons dari model Gemini kosong.');
 
       simpanGeminiKey(cleanKey, modelPath, apiVer);
@@ -14503,6 +14611,70 @@ function deteksiAksiEditDraf(teks, draft) {
   };
 }
 
+function drafDariAi(t, teks, tunggal) {
+  // Nama dompet di teks hanya menimpa jawaban AI bila draf cuma satu (agar draf lain tidak ikut berubah).
+  const matchedW = tunggal ? teks.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/i) : null;
+  const rawWName = t.walletName || (matchedW ? matchedW[0].toUpperCase() : null);
+  const isTunai = (String(rawWName || '').toLowerCase() === 'tunai' || t.paymentMethod === 'tunai') && !matchedW;
+  const isNonTunai = !isTunai && (t.paymentMethod === 'nontunai' || Boolean(rawWName));
+  const wName = isNonTunai ? (rawWName && rawWName.toLowerCase() !== 'tunai' ? rawWName : (matchedW ? matchedW[0].toUpperCase() : null)) : null;
+  const wId = wName ? idDompetDariNama(wName, true) : (isNonTunai ? (db.dompet[0]?.id || '') : '');
+  const title = String(t.title || 'Transaksi').slice(0, 80).trim();
+  const amount = Number(t.amount) || 0;
+  return {
+    id: uid(),
+    type: t.type === 'masuk' ? 'masuk' : 'keluar',
+    title,
+    amount,
+    category: String(t.category || 'Lainnya'),
+    paymentMethod: isNonTunai ? 'nontunai' : 'tunai',
+    walletId: wId,
+    walletName: isNonTunai ? (wName || (wId ? namaDompet(wId) : 'Non-tunai')) : 'Tunai',
+    date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : hariIni(),
+    items: Array.isArray(t.items) && t.items.length ? t.items : [{ nama: title, qty: 1, satuan: '', harga: amount, hargaTotal: amount }],
+    isCart: Boolean(t.isCart || (Array.isArray(t.items) && t.items.length > 1)),
+    tersimpan: false
+  };
+}
+
+function targetAksiAi(a, teks) {
+  return db.transaksi.find(t => t.id === a.targetId) || cariTransaksiCocok(a.title || teks);
+}
+
+function hapusDariAi(d, teks) {
+  const target = targetAksiAi(d, teks);
+  if (!target) return null;
+  return {
+    id: uid(),
+    targetId: target.id,
+    title: target.judul,
+    amount: target.total,
+    category: target.kategori || 'Lainnya',
+    walletName: target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai'),
+    date: target.tanggal,
+    tereksekusi: false
+  };
+}
+
+function ubahDariAi(u, teks) {
+  const target = targetAksiAi(u, teks);
+  if (!target) return null;
+  const changes = {};
+  const oldValues = {};
+  const ganti = (kunci, baru, lama) => {
+    if (baru && baru !== lama) { changes[kunci] = baru; oldValues[kunci] = lama; }
+  };
+  ganti('amount', Number(u.newAmount) > 0 ? Math.round(Number(u.newAmount)) : 0, target.total);
+  ganti('title', u.newTitle && String(u.newTitle).slice(0, 80).trim(), target.judul);
+  ganti('category', u.newCategory && String(u.newCategory).slice(0, 60).trim(), target.kategori);
+  ganti('date', /^\d{4}-\d{2}-\d{2}$/.test(u.newDate || '') ? u.newDate : '', target.tanggal);
+  const dompetLama = target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai');
+  if (u.newWalletName) ganti('walletName', String(u.newWalletName).trim(), dompetLama);
+  else if (u.newPaymentMethod === 'tunai' && target.cara === 'nontunai') ganti('walletName', 'Tunai', dompetLama);
+  if (!Object.keys(changes).length) return null;
+  return { id: uid(), targetId: target.id, title: target.judul, changes, oldValues, tereksekusi: false };
+}
+
 async function kirimPesanAiChat(pertanyaanKustom = null) {
   const input = $('aiChatInput');
   const teks = String(pertanyaanKustom || input.value || '').trim();
@@ -14537,7 +14709,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     return;
   }
 
-  const riwayat = muatRiwayatAiChat();
+  let riwayat = muatRiwayatAiChat();
   const userMsg = { id: uid(), role: 'user', text: teks, ts: Date.now() };
   riwayat.push(userMsg);
   simpanRiwayatAiChat(riwayat);
@@ -14588,7 +14760,8 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
       return;
     }
 
-    const editDraf = deteksiAksiEditDraf(teks, activeDraftInfo.draft);
+    const isTanya = /\b(berapa|apakah|apa|bagaimana|gimana|kenapa|tabel|rekap|analisis|analisa|cek|lihat|tampilkan|saran|tips|saldo)\b/i.test(teks);
+    const editDraf = isTanya ? null : deteksiAksiEditDraf(teks, activeDraftInfo.draft);
     if (editDraf) {
       Object.assign(activeDraftInfo.draft, editDraf.changes);
 
@@ -14696,87 +14869,21 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
         } catch (_) {}
         replyText = replyText.replace(/```(?:json:)?suggestions\s*([\s\S]*?)\s*```/i, '').trim();
       }
-      const matchTrx = replyText.match(/```(?:json:)?transactions?\s*([\s\S]*?)\s*```/i);
-      if (matchTrx) {
+      const ambilBlok = nama => {
+        const re = new RegExp('```(?:json:)?' + nama + '\\s*([\\s\\S]*?)\\s*```', 'i');
+        const cocok = replyText.match(re);
+        if (!cocok) return [];
+        replyText = replyText.replace(re, '').trim();
         try {
-          const list = JSON.parse(matchTrx[1]);
-          if (Array.isArray(list)) {
-            draftTransactions = list.map(t => {
-              const matchedW = teks.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/i);
-              const rawWName = t.walletName || (matchedW ? matchedW[0].toUpperCase() : null);
-              const isTunai = (String(rawWName || '').toLowerCase() === 'tunai' || t.paymentMethod === 'tunai') && !matchedW;
-              const isNonTunai = !isTunai && (t.paymentMethod === 'nontunai' || Boolean(rawWName));
-              const wName = isNonTunai ? (rawWName && rawWName.toLowerCase() !== 'tunai' ? rawWName : (matchedW ? matchedW[0].toUpperCase() : null)) : null;
-              const wId = wName ? idDompetDariNama(wName, true) : (isNonTunai ? (db.dompet[0]?.id || '') : '');
-              const dompetLabel = isNonTunai ? (wName || (wId ? namaDompet(wId) : 'Non-tunai')) : 'Tunai';
-              return {
-                id: uid(),
-                type: t.type === 'masuk' ? 'masuk' : 'keluar',
-                title: String(t.title || 'Transaksi').slice(0, 80).trim(),
-                amount: Number(t.amount) || 0,
-                category: String(t.category || 'Lainnya'),
-                paymentMethod: isNonTunai ? 'nontunai' : 'tunai',
-                walletId: wId,
-                walletName: dompetLabel,
-                date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : hariIni(),
-                tersimpan: false
-              };
-            }).filter(t => t.amount > 0 && t.title);
-          }
-        } catch (_) {}
-        replyText = replyText.replace(/```(?:json:)?transactions?\s*([\s\S]*?)\s*```/i, '').trim();
-      }
-
-      const matchDel = replyText.match(/```(?:json:)?delete\s*([\s\S]*?)\s*```/i);
-      if (matchDel) {
-        try {
-          const list = JSON.parse(matchDel[1]);
-          if (Array.isArray(list)) {
-            deleteActions = list.map(d => {
-              const target = d.targetId ? db.transaksi.find(t => t.id === d.targetId) : cariTransaksiCocok(d.title || teks);
-              return {
-                id: uid(),
-                targetId: target ? target.id : (d.targetId || ''),
-                title: target ? target.judul : String(d.title || 'Transaksi'),
-                amount: target ? target.total : (Number(d.amount) || 0),
-                category: target ? target.kategori : String(d.category || ''),
-                walletName: target ? (target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai')) : 'Tunai',
-                date: target ? target.tanggal : (d.date || null),
-                tereksekusi: false
-              };
-            }).filter(d => d.targetId);
-          }
-        } catch (_) {}
-        replyText = replyText.replace(/```(?:json:)?delete\s*([\s\S]*?)\s*```/i, '').trim();
-      }
-
-      const matchUpd = replyText.match(/```(?:json:)?update\s*([\s\S]*?)\s*```/i);
-      if (matchUpd) {
-        try {
-          const list = JSON.parse(matchUpd[1]);
-          if (Array.isArray(list)) {
-            updateActions = list.map(u => {
-              const target = u.targetId ? db.transaksi.find(t => t.id === u.targetId) : cariTransaksiCocok(u.title || teks);
-              if (!target) return null;
-              const changes = {};
-              const oldValues = {};
-              if (u.newAmount && u.newAmount !== target.total) { changes.amount = u.newAmount; oldValues.amount = target.total; }
-              if (u.newTitle && u.newTitle !== target.judul) { changes.title = u.newTitle; oldValues.title = target.judul; }
-              if (u.newCategory && u.newCategory !== target.kategori) { changes.category = u.newCategory; oldValues.category = target.kategori; }
-              if (u.newWalletName) { changes.walletName = u.newWalletName; oldValues.walletName = target.dompetId ? namaDompet(target.dompetId) : 'Tunai'; }
-              return {
-                id: uid(),
-                targetId: target.id,
-                title: target.judul,
-                changes,
-                oldValues,
-                tereksekusi: false
-              };
-            }).filter(Boolean);
-          }
-        } catch (_) {}
-        replyText = replyText.replace(/```(?:json:)?update\s*([\s\S]*?)\s*```/i, '').trim();
-      }
+          const list = JSON.parse(cocok[1]);
+          return Array.isArray(list) ? list.filter(Boolean) : [];
+        } catch (_) { return []; }
+      };
+      const listTrx = ambilBlok('transactions?');
+      draftTransactions = listTrx.map(t => drafDariAi(t, teks, listTrx.length === 1)).filter(t => t.amount > 0 && t.title);
+      deleteActions = ambilBlok('delete').map(d => hapusDariAi(d, teks)).filter(Boolean);
+      updateActions = ambilBlok('update').map(u => ubahDariAi(u, teks)).filter(Boolean);
+      if (updateActions.length) draftTransactions = [];
     } else {
       const historyPayload = riwayat.slice(0, -1).slice(-4).map(m => ({ role: m.role, content: m.text }));
       const data = await panggilAsistenAi('financial_chat', {
@@ -14787,68 +14894,10 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
 
       replyText = String(data?.reply || 'Saya telah memeriksa catatanmu, silakan tanyakan detail spesifik yang ingin kamu ketahui.').trim();
       suggestions = Array.isArray(data?.followUpSuggestions) ? data.followUpSuggestions : [];
-      if (Array.isArray(data?.draftTransactions) && data.draftTransactions.length) {
-        draftTransactions = data.draftTransactions.map(t => {
-          const matchedW = teks.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/i);
-          const rawWName = t.walletName || (matchedW ? matchedW[0].toUpperCase() : null);
-          const isTunai = (String(rawWName || '').toLowerCase() === 'tunai' || t.paymentMethod === 'tunai') && !matchedW;
-          const isNonTunai = !isTunai && (t.paymentMethod === 'nontunai' || Boolean(rawWName));
-          const wName = isNonTunai ? (rawWName && rawWName.toLowerCase() !== 'tunai' ? rawWName : (matchedW ? matchedW[0].toUpperCase() : null)) : null;
-          const wId = wName ? idDompetDariNama(wName, true) : (isNonTunai ? (db.dompet[0]?.id || '') : '');
-          const dompetLabel = isNonTunai ? (wName || (wId ? namaDompet(wId) : 'Non-tunai')) : 'Tunai';
-          return {
-            id: uid(),
-            type: t.type === 'masuk' ? 'masuk' : 'keluar',
-            title: String(t.title || 'Transaksi').slice(0, 80).trim(),
-            amount: Number(t.amount) || 0,
-            category: String(t.category || 'Lainnya'),
-            paymentMethod: isNonTunai ? 'nontunai' : 'tunai',
-            walletId: wId,
-            walletName: dompetLabel,
-            date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : hariIni(),
-            items: Array.isArray(t.items) && t.items.length ? t.items : [{ nama: String(t.title || 'Transaksi').slice(0, 80).trim(), qty: 1, satuan: '', harga: Number(t.amount) || 0, hargaTotal: Number(t.amount) || 0 }],
-            isCart: Boolean(t.isCart || (Array.isArray(t.items) && t.items.length > 1)),
-            tersimpan: false
-          };
-        }).filter(t => t.amount > 0 && t.title);
-      }
-
-      if (Array.isArray(data?.deleteActions) && data.deleteActions.length) {
-        deleteActions = data.deleteActions.map(d => {
-          const target = d.targetId ? db.transaksi.find(t => t.id === d.targetId) : cariTransaksiCocok(d.title || teks);
-          return {
-            id: uid(),
-            targetId: target ? target.id : (d.targetId || ''),
-            title: target ? target.judul : String(d.title || 'Transaksi'),
-            amount: target ? target.total : (Number(d.amount) || 0),
-            category: target ? target.kategori : String(d.category || ''),
-            walletName: target ? (target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai')) : 'Tunai',
-            date: target ? target.tanggal : (d.date || null),
-            tereksekusi: false
-          };
-        }).filter(d => d.targetId);
-      }
-
-      if (Array.isArray(data?.updateActions) && data.updateActions.length) {
-        updateActions = data.updateActions.map(u => {
-          const target = u.targetId ? db.transaksi.find(t => t.id === u.targetId) : cariTransaksiCocok(u.title || teks);
-          if (!target) return null;
-          const changes = {};
-          const oldValues = {};
-          if (u.newAmount && u.newAmount !== target.total) { changes.amount = u.newAmount; oldValues.amount = target.total; }
-          if (u.newTitle && u.newTitle !== target.judul) { changes.title = u.newTitle; oldValues.title = target.judul; }
-          if (u.newCategory && u.newCategory !== target.kategori) { changes.category = u.newCategory; oldValues.category = target.kategori; }
-          if (u.newWalletName) { changes.walletName = u.newWalletName; oldValues.walletName = target.dompetId ? namaDompet(target.dompetId) : 'Tunai'; }
-          return {
-            id: uid(),
-            targetId: target.id,
-            title: target.judul,
-            changes,
-            oldValues,
-            tereksekusi: false
-          };
-        }).filter(Boolean);
-      }
+      const listTrx = Array.isArray(data?.draftTransactions) ? data.draftTransactions : [];
+      draftTransactions = listTrx.map(t => drafDariAi(t, teks, listTrx.length === 1)).filter(t => t.amount > 0 && t.title);
+      deleteActions = (Array.isArray(data?.deleteActions) ? data.deleteActions : []).map(d => hapusDariAi(d, teks)).filter(Boolean);
+      updateActions = (Array.isArray(data?.updateActions) ? data.updateActions : []).map(u => ubahDariAi(u, teks)).filter(Boolean);
     }
 
     // Prioritaskan aksi Edit transaksi jika instruksi merujuk pada transaksi yang sudah ada di catatan
@@ -14857,7 +14906,8 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
       updateActions.push(actEditPrioritas);
       draftTransactions = []; // Bersihkan draf agar tidak tercatat ganda / salah draf
       if (!replyText || replyText.length < 15 || /\b(mencatat|draf|baru)\b/i.test(replyText)) {
-        replyText = 'Saya telah menyiapkan perubahan untuk transaksi **' + actEditPrioritas.title + '** (' + rp(actEditPrioritas.oldValues?.amount || 0) + ' ➔ ' + rp(actEditPrioritas.changes?.amount || 0) + '). Silakan periksa dan terapkan perubahan:';
+        const nominal = actEditPrioritas.changes.amount ? ' (' + rp(actEditPrioritas.oldValues.amount) + ' ➔ ' + rp(actEditPrioritas.changes.amount) + ')' : '';
+        replyText = 'Saya telah menyiapkan perubahan untuk transaksi **' + actEditPrioritas.title + '**' + nominal + '. Silakan periksa dan terapkan perubahan:';
       }
     }
 
@@ -14886,6 +14936,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     }
 
     typingEl.remove();
+    riwayat = muatRiwayatAiChat();
     riwayat.push({
       id: uid(),
       role: 'assistant',
@@ -14901,7 +14952,9 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
   } catch (error) {
     typingEl.remove();
     const fallbackLokal = jawabFinansialLokal(teks, context);
-    const draftsDarurat = !fallbackLokal?.draftTransactions?.length ? ekstrakDrafTransaksiDariTeks(teks) : [];
+    // Jawaban lokal sudah mengurus draf; tanpa ini "30 hari" di pertanyaan bisa jadi draf transaksi.
+    const draftsDarurat = fallbackLokal ? [] : ekstrakDrafTransaksiDariTeks(teks);
+    riwayat = muatRiwayatAiChat();
     if (draftsDarurat.length) {
       const isCart = draftsDarurat.length === 1 && draftsDarurat[0].isCart;
       const balasTeks = isCart
@@ -15863,6 +15916,64 @@ window.addEventListener('keydown', e => {
   if (set.appLockAktif && set.appLockPinHash && !appLockUnlocked) {
     kunciAplikasi();
   }
+})();
+</script>
+<script id="lensaKaca">
+// Efek lensa: latar di tepi kaca ikut melengkung. Hanya mesin Chromium yang mendukung
+// filter SVG di backdrop-filter; browser lain tetap memakai kaca bening biasa.
+(() => {
+  if (!/Chrome\//.test(navigator.userAgent) || !window.ResizeObserver) return;
+  const akar = document.documentElement, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  document.body.appendChild(svg);
+  const dibuat = new Set();
+
+  // Peta geser: merah = arah X, biru = arah Y, bagian tengah netral sehingga hanya tepi yang membelok.
+  function filterUntuk(w, h, r) {
+    const id = 'lensa-' + w + 'x' + h + 'x' + r;
+    if (dibuat.has(id)) return id;
+    dibuat.add(id);
+    const tepi = Math.max(8, Math.round(Math.min(20, h * .25, w * .25)));
+    const peta = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      '<defs><linearGradient id="x" x1="1" x2="0" y1="0" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient>' +
+      '<linearGradient id="y" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient></defs>' +
+      '<rect width="100%" height="100%" fill="#000"/><rect width="100%" height="100%" fill="url(#x)"/>' +
+      '<rect width="100%" height="100%" fill="url(#y)" style="mix-blend-mode:difference"/>' +
+      '<rect x="' + tepi + '" y="' + tepi + '" width="' + (w - tepi * 2) + '" height="' + (h - tepi * 2) + '" rx="' + Math.max(0, r - tepi / 2) +
+      '" fill="rgb(128,128,128)" style="filter:blur(' + Math.round(tepi * .3) + 'px)"/></svg>';
+    const buat = (nama, atribut) => {
+      const n = document.createElementNS(NS, nama);
+      Object.entries(atribut).forEach(([k, v]) => n.setAttribute(k, v));
+      return n;
+    };
+    const f = buat('filter', { id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+    f.append(
+      buat('feImage', { href: 'data:image/svg+xml,' + encodeURIComponent(peta), x: 0, y: 0, width: w, height: h, result: 'peta', preserveAspectRatio: 'none' }),
+      buat('feDisplacementMap', { in: 'SourceGraphic', in2: 'peta', scale: tepi * 2.4, xChannelSelector: 'R', yChannelSelector: 'B' })
+    );
+    svg.appendChild(f);
+    return id;
+  }
+
+  const sasaran = [...document.querySelectorAll('nav.bottom, .card, .stat, #fabAiChat')];
+  function pasang(el) {
+    // Navbar selalu berlensa; kartu hanya di gaya Glass dengan efek menyala.
+    const aktif = el.matches('nav.bottom') || (akar.dataset.gaya === 'glass' && akar.dataset.efek !== 'tanpa');
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!aktif || !w || !h) {
+      el.classList.remove('lensa');
+      el.style.removeProperty('backdrop-filter');
+      return;
+    }
+    const r = Math.round(Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2));
+    el.classList.add('lensa');
+    el.style.setProperty('backdrop-filter', 'url(#' + filterUntuk(w, h, r) + ') blur(1px) saturate(1.6)', 'important');
+  }
+  const ukuran = new ResizeObserver(daftar => daftar.forEach(d => pasang(d.target)));
+  sasaran.forEach(el => ukuran.observe(el, { box: 'border-box' }));
+  new MutationObserver(() => sasaran.forEach(pasang)).observe(akar, { attributes: true, attributeFilter: ['data-gaya', 'data-efek'] });
 })();
 </script>
 </body>
