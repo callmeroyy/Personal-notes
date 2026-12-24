@@ -1246,4 +1246,105 @@ assert.equal(run("ubahDariAi({ targetId: 'bensin', newDate: '2026-11-01' }, '').
 assert.equal(run("drafDariAi({ title: 'Kopi', amount: 5000, paymentMethod: 'tunai' }, 'kopi tunai, pulsa pakai dana', false).paymentMethod"), 'tunai');
 assert.equal(run('siapkanKonteksAiChat()').monthly[0].expense, 50000);
 
+// Jam transaksi (opsional)
+for (const [teks, jam, sisa] of [
+  ['beli kopi 15rb jam 7 malam', '19:00', 'beli kopi 15rb'], ['pukul 14.30 makan 20rb', '14:30', 'makan 20rb'],
+  ['setengah 8', '', 'setengah 8'], ['jam setengah 8 malam', '19:30', ''], ['jam 12 siang', '12:00', ''], ['jam 12 malam', '00:00', ''],
+  ['tadi malam jam 9 beli sate 30rb', '21:00', 'tadi malam beli sate 30rb'], ['beli jam tangan 150rb', '', 'beli jam tangan 150rb'],
+  ['parkir 2 jam 5000', '', 'parkir 2 jam 5000'], ['beli jam 50rb', '', 'beli jam 50rb'], ['ubah jam 7 jadi jam 8', '08:00', 'ubah jadi']
+]) {
+  const h = run('ekstrakJam(' + JSON.stringify(teks) + ')');
+  assert.equal(h.jam, jam, 'jam: ' + teks);
+  assert.equal(h.teks.replace(/\s+/g, ' ').trim(), sisa, 'sisa: ' + teks);
+}
+assert.equal(run("ekstrakJam('hapus jamnya').hapus"), true);
+assert.equal(run("ekstrakJam('hapus jam tangan').hapus"), false);
+assert.equal(run("normal({tanggal:'2026-11-20',tipe:'keluar',judul:'A',items:[{nama:'A',qty:1,harga:1000}],jam:'07:15'}).jam"), '07:15');
+assert.equal(run("normal({tanggal:'2026-11-20',tipe:'keluar',judul:'A',items:[{nama:'A',qty:1,harga:1000}],jam:'99:99'}).jam"), '');
+assert.equal(run("urutTerbaru([{id:'pagi',tanggal:'2026-11-20',jam:'07:00',ts:9},{id:'malam',tanggal:'2026-11-20',jam:'19:00',ts:1}])[0].id"), 'malam');
+assert.deepEqual([...run("ekstrakDrafTransaksiDariTeks('beli kopi 15rb dan roti 5rb jam 8 pagi').map(t => t.title + t.amount + t.jam)")], ['Kopi1500008:00', 'Roti500008:00']);
+
+// Alur chat: koreksi draf tidak boleh mengenai transaksi lain
+run("mintaPersetujuanAi = async () => true; muatGeminiKey = () => ''; var aiKirim = null, aiBalas = null; panggilAsistenAi = async (t, p) => { aiKirim = p; if (aiBalas === 'gagal') throw new Error('mati'); return aiBalas || { reply: 'Baik.' }; };");
+const siapkanChat = (...pesan) => run(`(() => {
+  db.dompet = [{ id: 'w-d', nama: 'DANA', jenis: 'wallet', arsip: false, saldoAwal: 500000 }];
+  db.transaksi = [
+    { id: 'lama', ts: 2, tanggal: hariIni(), tipe: 'keluar', judul: 'Bensin', kategori: 'Transport', total: 20000, cara: 'tunai', tunai: null, tags: [], items: [{ nama: 'Bensin', qty: 1, harga: 20000 }] },
+    { id: 'kopi', ts: 1, tanggal: hariIni(), tipe: 'keluar', judul: 'Kopi susu', kategori: 'Minuman', total: 18000, cara: 'tunai', tunai: null, tags: [], items: [{ nama: 'Kopi susu', qty: 1, harga: 18000 }] }
+  ];
+  aiBalas = null; aiKirim = null;
+  simpanRiwayatAiChat(${JSON.stringify(pesan)}.map((d, i) => ({ id: 'm' + i, role: 'assistant', text: 'x', ts: Date.now(), draftTransactions: d.map((t, n) => ({ id: 'd' + i + n, type: 'keluar', category: 'Lainnya', paymentMethod: 'tunai', walletId: '', walletName: 'Tunai', date: hariIni(), jam: '', tersimpan: false, items: [{ nama: t.title, qty: 1, satuan: '', harga: t.amount, hargaTotal: t.amount }], ...t })) })));
+})()`);
+const kirim = async (teks, balas) => {
+  context.balasUji = balas ? JSON.stringify(balas) : '';
+  await run('aiKirim = null; aiBalas = balasUji ? JSON.parse(balasUji) : null; kirimPesanAiChat(' + JSON.stringify(teks) + ')');
+  return JSON.parse(run("JSON.stringify({ draf: daftarDrafAktif(muatRiwayatAiChat()).map(d => d.draft), akhir: muatRiwayatAiChat().at(-1), ai: aiKirim, trx: db.transaksi })"));
+};
+const nasi = { title: 'Nasi goreng', amount: 15000 }, teh = { title: 'Es teh', amount: 5000 };
+const tetap = (h, ket) => {
+  assert.equal(h.trx.length, 2, ket);
+  assert.deepEqual(h.trx.map(t => t.total), [20000, 18000], ket + ': transaksi tersimpan tidak boleh berubah');
+  assert.ok(!h.akhir.updateActions?.length && !h.akhir.deleteActions?.length, ket + ': tidak boleh menawarkan ubah/hapus transaksi lain');
+};
+for (const [teks, cek] of [
+  ['ubah yang tadi jadi 20rb', d => d.amount === 20000], ['eh salah harusnya 25.000', d => d.amount === 25000],
+  ['harganya 12rb aja', d => d.amount === 12000], ['tambah 5rb', d => d.amount === 20000], ['kurangi 3rb', d => d.amount === 12000],
+  ['edit transaksi barusan jadi 17rb dong', d => d.amount === 17000], ['bukan 15rb tapi 16rb', d => d.amount === 16000],
+  ['cek lagi, ganti nominalnya jadi 21rb', d => d.amount === 21000],
+  ['pakai dana', d => d.walletName === 'DANA' && d.walletId === 'w-d'], ['kategorinya jadi Makan', d => d.category === 'Makan'],
+  ['jamnya jadi 7 malam', d => d.jam === '19:00' && d.amount === 15000], ['belinya jam 12.30', d => d.jam === '12:30' && d.amount === 15000],
+  ['ganti tanggalnya kemarin', d => d.date < run('hariIni()')], ['ganti judulnya jadi mie ayam', d => d.title === 'Mie ayam'],
+  ['ganti nasi goreng jadi bakso', d => d.title === 'Bakso'], ['ubah jadi bensin', d => d.title === 'Bensin'],
+  ['ubah nasi goreng jadi 30rb pakai dana jam 8 pagi', d => d.amount === 30000 && d.walletName === 'DANA' && d.jam === '08:00']
+]) {
+  siapkanChat([nasi]);
+  const h = await kirim(teks);
+  tetap(h, teks);
+  assert.equal(h.draf.length, 1, teks);
+  assert.ok(cek(h.draf[0]), teks + ' -> ' + JSON.stringify(h.draf[0]));
+  assert.equal(h.draf[0].items[0].hargaTotal, h.draf[0].amount, teks + ': rincian barang harus ikut');
+  assert.equal(h.ai, null, teks + ': cukup lokal');
+}
+// Edit berturut-turut lalu simpan: hanya satu transaksi, nominal bertahan setelah dimuat ulang
+siapkanChat([nasi]);
+await kirim('ubah jadi 20rb'); await kirim('jam 7 malam'); await kirim('ubah jadi 22rb');
+let h = await kirim('oke simpan aja');
+assert.equal(h.draf.length, 0); assert.equal(h.trx.length, 3);
+assert.deepEqual([h.trx[2].total, h.trx[2].jam, run('normal(db.transaksi[2]).total')], [22000, '19:00', 22000]);
+// Menyebut transaksi tersimpan tetap mengenai yang tersimpan
+siapkanChat([nasi]); h = await kirim('ubah bensin jadi 30rb');
+assert.equal(h.draf[0].amount, 15000); assert.equal(h.akhir.updateActions[0].targetId, 'lama');
+siapkanChat([nasi]); h = await kirim('hapus bensin');
+assert.equal(h.draf.length, 1); assert.equal(h.akhir.deleteActions[0].targetId, 'lama');
+siapkanChat([nasi]); h = await kirim('hapus parkir kemarin'); assert.equal(h.draf.length, 1, 'Nama tak dikenal tidak membatalkan draf');
+// Catat baru saat ada draf tidak menimpa draf lama
+siapkanChat([nasi]); h = await kirim('beli pulsa 10rb pakai dana', { reply: 'ok', draftTransactions: [{ type: 'keluar', title: 'Pulsa', amount: 10000, walletName: 'DANA', time: '09:05' }] });
+assert.deepEqual(h.draf.map(d => d.title), ['Pulsa', 'Nasi goreng']); assert.equal(h.draf[1].walletName, 'Tunai'); assert.equal(h.draf[0].jam, '09:05');
+// Beberapa draf: nama, urutan, semua, dan tanya balik
+siapkanChat([nasi, teh]); h = await kirim('ubah es teh jadi 7rb'); assert.deepEqual(h.draf.map(d => d.amount), [15000, 7000]);
+h = await kirim('yang pertama ganti jadi 16rb'); assert.deepEqual(h.draf.map(d => d.amount), [16000, 7000]);
+h = await kirim('semuanya pakai dana'); assert.ok(h.draf.every(d => d.walletName === 'DANA'));
+h = await kirim('ubah jadi 9rb'); assert.deepEqual(h.draf.map(d => d.amount), [16000, 7000], 'Ambigu harus bertanya'); assert.match(h.akhir.text, /Yang mana/);
+h = await kirim(h.akhir.suggestions[1]); assert.deepEqual(h.draf.map(d => d.amount), [16000, 9000]);
+h = await kirim('batalkan es teh'); assert.deepEqual(h.draf.map(d => d.title), ['Nasi goreng']); tetap(h, 'batal');
+siapkanChat([nasi], [teh]); h = await kirim('nasi goreng jadi 14rb'); assert.equal(h.draf.find(d => d.title === 'Nasi goreng').amount, 14000); assert.equal(h.draf.length, 2);
+// Keranjang: ubah harga per barang
+siapkanChat([{ title: 'Belanja', amount: 20000, isCart: true, items: [{ nama: 'Roti', qty: 2, harga: 4000, hargaTotal: 8000 }, { nama: 'Susu', qty: 1, harga: 12000, hargaTotal: 12000 }] }]);
+h = await kirim('ubah harga roti jadi 10rb'); assert.equal(h.draf[0].amount, 22000); assert.equal(h.draf[0].items[0].hargaTotal, 10000);
+h = await kirim('ubah jadi 50rb'); assert.equal(h.draf[0].amount, 22000); assert.match(h.akhir.text, /barang mana/);
+// Kalimat yang tidak dikenali lokal: AI tahu soal draf dan hasilnya masuk ke draf
+siapkanChat([nasi]); h = await kirim('nasinya kemahalan, benerin ya', { reply: 'ok', updateActions: [{ targetId: 'd00', title: 'Nasi goreng', newAmount: 13000, newTime: '12:15' }] });
+assert.equal(h.ai.financialContext.pendingDrafts[0].id, 'd00'); assert.deepEqual([h.draf[0].amount, h.draf[0].jam], [13000, '12:15']); tetap(h, 'AI update draf');
+siapkanChat([nasi]); h = await kirim('tolong dibenerin dong', { reply: 'ok', updateActions: [{ targetId: 'lama', title: 'Bensin', newAmount: 1000 }] }); tetap(h, 'AI salah sasaran');
+siapkanChat([nasi]); h = await kirim('tolong dibenerin dong', { reply: 'ok', draftTransactions: [{ title: 'Nasi goreng', amount: 11000 }] }); assert.deepEqual(h.draf.map(d => d.amount), [11000], 'Tidak boleh jadi draf ganda');
+siapkanChat([nasi]); h = await kirim('tolong dibenerin dong', 'gagal'); tetap(h, 'AI mati'); assert.match(h.akhir.text, /belum menangkap/);
+// Pertanyaan tidak mengubah draf
+siapkanChat([nasi]); h = await kirim('berapa total saldo dana saya?'); assert.equal(h.draf[0].walletName, 'Tunai'); tetap(h, 'tanya');
+// Jam pada transaksi tersimpan: isi, ubah, kosongkan
+siapkanChat(); h = await kirim('ubah jam bensin jadi 7 malam'); assert.deepEqual(h.akhir.updateActions[0].changes, { jam: '19:00' });
+run("updateTransaksiLangsung('lama', { jam: '19:00' })"); assert.equal(run("siapkanKonteksAiChat().recentTransactions.find(t => t.id === 'lama').time"), '19:00');
+h = await kirim('hapus jam bensin'); assert.deepEqual(h.akhir.updateActions[0].changes, { jam: '' }); assert.ok(!h.akhir.deleteActions?.length);
+run("updateTransaksiLangsung('lama', { jam: '' })"); assert.equal(run('db.transaksi[0].jam'), '');
+siapkanChat(); h = await kirim('ubah kopi susu terakhir jadi 19rb'); assert.equal(h.akhir.updateActions[0].targetId, 'kopi', 'Judul lebih kuat daripada kata terakhir');
+
 console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, Google Drive OAuth, dan Backup/Restore BERHASIL!');

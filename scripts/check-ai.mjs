@@ -114,6 +114,23 @@ globalThis.fetch = fetchAsli;
 assert.equal(response.status,200);
 assert.equal(panggilanGemini,2);
 
+// Draf belum disimpan dan jam sampai ke model; jam dari model divalidasi.
+let promptDraf = '';
+globalThis.fetch = async (_url, options) => {
+  promptDraf = JSON.parse(options.body).contents[0].parts[0].text;
+  return new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:JSON.stringify({
+    reply:'ok',
+    draftTransactions:[{ type:'keluar', title:'Kopi', amount:15000, time:'19:30' }, { type:'keluar', title:'Teh', amount:5000, time:'25:99' }],
+    updateActions:[{ targetId:'draf-1', title:'Kopi', newTime:'08:15' }, { targetId:'draf-1', title:'Kopi', newTime:'none' }, { targetId:'draf-1', title:'Kopi', newTime:'sore' }]
+  }) }] } }] }));
+};
+response = await call({ task:'financial_chat', payload:{ message:'ubah jamnya', financialContext:{ now:'20:05', pendingDrafts:[{ id:'draf-1', title:'Kopi', amount:15000, time:'19:30' }] } } }, { GEMINI_API_KEY:'x' });
+globalThis.fetch = fetchAsli;
+result = (await response.json()).data;
+assert.match(promptDraf, /"pendingDrafts":\[\{"id":"draf-1"[^\]]*"time":"19:30"/);
+assert.deepEqual(result.draftTransactions.map(t => t.time), ['19:30', '']);
+assert.deepEqual(result.updateActions.map(u => u.newTime), ['08:15', 'none', null]);
+
 response = await call({ task:'unknown', payload:{} }, parseEnv);
 assert.equal(response.status,400);
 

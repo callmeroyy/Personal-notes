@@ -3693,6 +3693,12 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   html#financeApp[data-ui="ruang"][data-gaya="glass"] #beranda .saldo-hero{border:0 !important}
   #fabAiChat.lensa.lensa{border:0 !important}
   html#financeApp[data-ui="ruang"][data-gaya="glass"] button.ui-help{border-color:transparent !important;background:var(--ui-soft) !important}
+  html#financeApp[data-ui="ruang"][data-gaya="glass"] .ai-entry-button small{color:var(--ui-on-cta) !important}
+  /* HP: hiasan dibuat diam, supaya layar tidak digambar ulang terus saat digulir */
+  @media (hover:none) and (pointer:coarse){
+    html#financeApp :is(#styleAmbient .ambient-mark,#heroScene *,.style-signature svg,#ruangHeroArt *,.pixel-mob,.spider-mask),
+    html#financeApp :is(#styleDecor,.pixel-mobs)::before,html#financeApp :is(#styleDecor,.pixel-mobs)::after{animation:none !important}
+  }
   /* Lingkaran hias di latar disembunyikan agar tampilannya bersih */
   html[data-gaya="glass"] #styleDecor::before,
   html[data-gaya="glass"] #styleDecor::after{display:none}
@@ -3918,6 +3924,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
         <option value="masuk">Pemasukan</option>
       </select></div>
       <div class="field-wrap"><label class="field-label" for="tgl">Tanggal transaksi</label><input type="date" id="tgl"></div>
+      <div class="field-wrap" style="grid-column:1/-1"><label class="field-label" for="jam">Jam transaksi (opsional)</label><input type="time" id="jam"></div>
     </div>
     <input type="text" id="judul" placeholder="Contoh: Belanja warung">
     <select id="kategori"></select>
@@ -4558,6 +4565,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     </select>
     <input type="date" id="eTgl">
   </div>
+  <input type="time" id="eJam">
   <input type="text" id="eJudul" placeholder="Contoh: Belanja warung">
   <select id="eKategori"></select>
   <div id="eKatBaruWrap" style="display:none;margin:-4px 0 10px">
@@ -4836,6 +4844,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     <div class="ai-preview-grid">
       <div class="field-wrap"><label class="field-label" for="aiDraftType">Jenis</label><select id="aiDraftType"><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select></div>
       <div class="field-wrap"><label class="field-label" for="aiDraftDate">Tanggal</label><input type="date" id="aiDraftDate"></div>
+      <div class="field-wrap field-wide"><label class="field-label" for="aiDraftTime">Jam (opsional)</label><input type="time" id="aiDraftTime"></div>
       <div class="field-wrap field-wide"><label class="field-label" for="aiDraftTitle">Nama transaksi</label><input type="text" id="aiDraftTitle" maxlength="80"></div>
       <div class="field-wrap"><label class="field-label" for="aiDraftCategory">Kategori</label><select id="aiDraftCategory"></select></div>
       <div class="field-wrap"><label class="field-label" for="aiDraftAmount">Nominal (Rp)</label><input type="text" id="aiDraftAmount" data-uang inputmode="numeric"></div>
@@ -5223,6 +5232,8 @@ const rp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 const tglStr = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const hariIni = () => tglStr(new Date());
 const geser = (s, hari) => { const [y,m,d] = s.split('-').map(Number); return tglStr(new Date(y, m-1, d+hari)); };
+const jamValid = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : '';
+const waktuTr = x => tglIndo(x.tanggal) + (x.jam ? ' · ' + x.jam : '');
 const tglIndo = s => { const [y,m,d] = s.split('-'); return d + '/' + m + '/' + y; };
 const parseTgl = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y, m-1, d); };
 const selisihHari = (a, b) => Math.round((parseTgl(b) - parseTgl(a)) / 86400000);
@@ -5314,7 +5325,7 @@ function pasangLabelForm() {
     gDari:'Dari tanggal', gSampai:'Sampai tanggal', cmpA:'Hari pertama', cmpB:'Hari pembanding',
     sGaya:'Gaya aktif', sEfek:'Kualitas efek', sAdaptif:'Warna mengikuti foto',
     sFont:'Font', sTema:'Tema', fBg:'Pilih foto latar',
-    eTipe:'Jenis transaksi', eTgl:'Tanggal transaksi', eJudul:'Nama transaksi',
+    eTipe:'Jenis transaksi', eTgl:'Tanggal transaksi', eJam:'Jam transaksi (opsional)', eJudul:'Nama transaksi',
     eKategori:'Kategori', eTag:'Tag (opsional)', eNominalMasuk:'Jumlah uang masuk (Rp)',
     ebNama:'Nama transaksi berulang', ebTipe:'Jenis transaksi', ebKat:'Kategori',
     ebQty:'Jumlah', ebSatuan:'Satuan', ebSatuanLain:'Satuan sendiri',
@@ -5349,7 +5360,7 @@ function normal(x) {
   if(x.aktif!==undefined && typeof x.aktif!=='boolean') throw Error('Status transaksi harus aktif atau nonaktif.');
   const items=Array.isArray(x.items)?x.items.map(i=>({nama:String(i.nama),qty:Number(i.qty)||1,satuan:String(i.satuan||'').trim(),harga:Number(i.harga)||0,...(i.hargaTotal!=null&&Number.isFinite(Number(i.hargaTotal))&&Number(i.hargaTotal)>0?{hargaTotal:Number(i.hargaTotal)}:{})})):[{nama:String(x.nama||'Barang'),qty:Number(x.qty)||1,satuan:String(x.satuan||'').trim(),harga:Number(x.harga??x.jumlah)||0}];
   const total=items.reduce((s,i)=>s+subtotalItem(i),0),judul=x.judul||(items.length===1?items[0].nama:(x.nama||'Belanja '+tglIndo(x.tanggal)));
-  return {id:String(x.id||uid()),ts:Number(x.ts)||0,tanggal:x.tanggal,tipe:x.tipe==='masuk'?'masuk':'keluar',judul:String(judul),kategori:x.kategori||'Lainnya',items,total,wishId:x.wishId||null,berulangId:x.berulangId||null,drafId:x.drafId?String(x.drafId):null,saldoAwal:!!x.saldoAwal,tags:Array.isArray(x.tags)?x.tags.map(String):[],foto:x.foto||null,dompetId:x.dompetId?String(x.dompetId):null,transferDompetId:x.transferDompetId?String(x.transferDompetId):null,tunai:x.tunai||null,cara:x.cara==='tunai'||x.tunai?'tunai':'nontunai',...normalStatusCatatan(x)};
+  return {id:String(x.id||uid()),ts:Number(x.ts)||0,tanggal:x.tanggal,tipe:x.tipe==='masuk'?'masuk':'keluar',judul:String(judul),kategori:x.kategori||'Lainnya',items,total,jam:jamValid(x.jam),wishId:x.wishId||null,berulangId:x.berulangId||null,drafId:x.drafId?String(x.drafId):null,saldoAwal:!!x.saldoAwal,tags:Array.isArray(x.tags)?x.tags.map(String):[],foto:x.foto||null,dompetId:x.dompetId?String(x.dompetId):null,transferDompetId:x.transferDompetId?String(x.transferDompetId):null,tunai:x.tunai||null,cara:x.cara==='tunai'||x.tunai?'tunai':'nontunai',...normalStatusCatatan(x)};
 }
 
 const normalWish = list => list.map(w => ({
@@ -5601,11 +5612,19 @@ function simpanSet() { localStorage.setItem(KEY_SET, JSON.stringify(set)); }
 
 function filterTr({dari='',sampai='',tipe='semua',cari='',status='aktif'}={}) {
   let a=dari,b=sampai;if(a&&b&&a>b)[a,b]=[b,a];const c=cari.trim().toLowerCase();
-  return transaksiLaporan().filter(x=>(!a||x.tanggal>=a)&&(!b||x.tanggal<=b)&&(status==='semua'||(status==='nonaktif'?!catatanAktif(x):catatanAktif(x)))&&(tipe==='semua'||(tipe==='transfer'?!!x.transferDompetId:x.tipe===tipe))&&(!c||(x.transferDompetId&&cocokCariTransfer(db.transferDompet.find(t=>t.id===x.transferDompetId),c))||[x.judul,x.kategori,x.dompetId?namaDompet(x.dompetId):'',...(x.tags||[]),...(x.items||[]).map(i=>i.nama)].some(s=>String(s).toLowerCase().includes(c))));
+  return transaksiLaporan().filter(x=>(!a||x.tanggal>=a)&&(!b||x.tanggal<=b)&&(status==='semua'||(status==='nonaktif'?!catatanAktif(x):catatanAktif(x)))&&(tipe==='semua'||(tipe==='transfer'?!!x.transferDompetId:x.tipe===tipe))&&(!c||(x.transferDompetId&&cocokCariTransfer(db.transferDompet.find(t=>t.id===x.transferDompetId),c))||[x.judul,x.kategori,x.jam||'',x.dompetId?namaDompet(x.dompetId):'',...(x.tags||[]),...(x.items||[]).map(i=>i.nama)].some(s=>String(s).toLowerCase().includes(c))));
 }
 const sum=(list,tipe)=>list.filter(x=>catatanAktif(x)&&x.tipe===tipe).reduce((s,x)=>s+x.total,0);
 const saldoTotal = () => sum(db.transaksi, 'masuk') - sum(db.transaksi, 'keluar');
-const urutTerbaru = list => [...list].sort((a,b) => b.tanggal.localeCompare(a.tanggal) || (b.ts - a.ts));
+const urutTerbaru = list => {
+  const jam = new Map(list.map(x => {
+    if (x.jam) return [x, x.jam];
+    const d = new Date(x.ts || 0), dua = n => String(n).padStart(2, '0');
+    const hari = d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate());
+    return [x, hari > x.tanggal ? '99' : hari < x.tanggal ? '' : dua(d.getHours()) + ':' + dua(d.getMinutes())];
+  }));
+  return [...list].sort((a,b) => b.tanggal.localeCompare(a.tanggal) || jam.get(b).localeCompare(jam.get(a)) || (b.ts - a.ts));
+};
 const harianTipe = (tgl, tipe) => sum(db.transaksi.filter(x => x.tanggal === tgl), tipe);
 const terkumpul=wid=>db.transaksi.filter(x=>catatanAktif(x)&&x.wishId===wid&&x.tipe==='keluar').reduce((s,x)=>s+x.total,0);
 
@@ -5698,7 +5717,7 @@ function baris(x) {
   top.style.border = 'none';
   const info = el('div','ui-transaction-info');
   info.appendChild(el('b', x.tipe === 'masuk' ? 'hijau' : 'merah', (x.tipe === 'masuk' ? '+ ' : '− ') + x.judul));
-  info.appendChild(el('div', 'muted', tglIndo(x.tanggal) + ' · ' + x.kategori + (x.items.length > 1 ? ' · ' + x.items.length + ' barang' : '')));
+  info.appendChild(el('div', 'muted', waktuTr(x) + ' · ' + x.kategori + (x.items.length > 1 ? ' · ' + x.items.length + ' barang' : '')));
   if (x.items.length === 1 && x.items[0].satuan) {
     const satu = x.items[0];
     info.appendChild(el('div', 'muted', satu.hargaTotal != null
@@ -5854,7 +5873,7 @@ function garisPutus(g, y, x1, x2) {
 // ===== STRUK 1 TRANSAKSI =====
 function gambarStruk(x) {
   const W = 600, pad = 40;
-  const H = 400 + x.items.length * 52 + (!catatanAktif(x)?34:0);
+  const H = 400 + x.items.length * 52 + (!catatanAktif(x)?34:0) + (x.jam?30:0);
   const { c, g } = buatKanvas(W, H);
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, W, H);
@@ -5873,6 +5892,7 @@ function gambarStruk(x) {
   };
 
   info('Tanggal', tglIndo(x.tanggal));
+  if (x.jam) info('Jam', x.jam);
   info('Tipe', x.tipe === 'masuk' ? 'Pemasukan' : 'Pengeluaran');
   info('Kategori', x.kategori);
   if(!catatanAktif(x))info('Status','NONAKTIF — tidak dihitung');
@@ -6004,7 +6024,7 @@ function gambarRekap(list, dari, sampai) {
     g.fillText(tglIndo(x.tanggal).slice(0, 5), pad, y + 16);
     setFont(g, '', 15);
     g.fillStyle = '#0f172a';
-    const label = x.items.length === 1 && x.items[0].satuan ? x.judul + ' (' + jumlahSatuan(x.items[0]) + ')' : x.judul;
+    const label = (x.items.length === 1 && x.items[0].satuan ? x.judul + ' (' + jumlahSatuan(x.items[0]) + ')' : x.judul) + (x.jam ? ' · ' + x.jam : '');
     g.fillText(potongTeks(g, label, W - pad * 2 - 170), pad + 58, y + 16);
     g.textAlign = 'right';
     g.fillStyle = x.tipe === 'masuk' ? '#16a34a' : '#e11d48';
@@ -6070,7 +6090,7 @@ function cetakPdf(d) {
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${esc(rp(v))}</td></tr>`).join('')
     || '<tr><td colspan="2">Tidak ada pengeluaran</td></tr>';
   const trRows = urutTerbaru(d.list)
-    .map(x => `<tr><td>${esc(tglIndo(x.tanggal))}</td><td>${esc(x.judul)}<div class="mini">${esc(x.items.map(i => rincianItem(i)).join('; '))}</div></td><td>${x.tipe === 'masuk' ? 'Pemasukan' : 'Pengeluaran'}</td><td class="r">${esc(rp(x.total))}</td></tr>`)
+    .map(x => `<tr><td>${esc(waktuTr(x))}</td><td>${esc(x.judul)}<div class="mini">${esc(x.items.map(i => rincianItem(i)).join('; '))}</div></td><td>${x.tipe === 'masuk' ? 'Pemasukan' : 'Pengeluaran'}</td><td class="r">${esc(rp(x.total))}</td></tr>`)
     .join('') || '<tr><td colspan="4">Tidak ada transaksi</td></tr>';
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rekap keuangan</title>
 <style>
@@ -6318,7 +6338,7 @@ function tampilkanFotoEdit() {
 
 function keadaanEdit() {
   return JSON.stringify({
-    tipe: $('eTipe').value, tanggal: $('eTgl').value, judul: $('eJudul').value,
+    tipe: $('eTipe').value, tanggal: $('eTgl').value, jam: $('eJam').value, judul: $('eJudul').value,
     kategori: $('eKategori').value, tag: $('eTag').value,
     rincianTunai: rincianTunaiAktif('e'), nominal: $('eNominalMasuk').value, cara: $('eCara').value, lacakTunai: tunaiTerlacak('btnETrackCash'),
     dompetDigital: $('eDigitalSelect').value,
@@ -6380,6 +6400,7 @@ function bukaEdit(id) {
   $('eKatBaruWrap').style.display = 'none';
   perbaruiKategoriUi('e');
   $('eTgl').value = x.tanggal;
+  $('eJam').value = x.jam || '';
   $('eJudul').value = x.judul;
   $('eTag').value = (x.tags || []).join(', ');
   isiUang($('eNominalMasuk'), x.tipe === 'masuk' ? x.total : '');
@@ -6855,6 +6876,7 @@ $('btnESimpan').onclick = () => {
   const stokLama = stokBaru ? { ...db.uangFisik.stok } : null;
   x.tipe = $('eTipe').value;
   x.tanggal = tgl;
+  x.jam = jamValid($('eJam').value);
   x.judul = judul;
   x.kategori = katBaru;
   x.saldoAwal = tipeBaru === 'masuk' && x.kategori === 'Saldo awal';
@@ -7693,7 +7715,7 @@ $('btnSimpan').onclick = () => {
   if (db.transaksi.some(t => t.drafId === drafId)) return pesanForm('Draf ini sudah disimpan. Buang draf untuk memulai catatan baru.');
   const terakhirLama = berulang?.terakhir;
   db.transaksi.push({
-    id: uid(), ts: Date.now(), tanggal: tgl, tipe, judul, kategori: kat, items, total,
+    id: uid(), ts: Date.now(), tanggal: tgl, jam: jamValid($('jam').value), tipe, judul, kategori: kat, items, total,
     tags: parseTags($('tTag').value), foto: fotoForm, wishId: target?.id || null, berulangId: berulang?.id || null, drafId, saldoAwal: tipe === 'masuk' && kat === 'Saldo awal',
     tunai: tunai ? tunai.tunai : null, cara: $('iCara').value, dompetId: digital.dompetId
   });
@@ -8175,7 +8197,7 @@ function renderBeranda() {
 let riwayatLimit = 50;
 function renderRiwayat(resetLimit = true){if(resetLimit)riwayatLimit=50;let a=$('rDari').value,b=$('rSampai').value;if(a&&b&&a>b)[a,b]=[b,a];$('rPeriodInfo').textContent=a||b?(a?'Dari '+tglIndo(a):'Semua catatan')+(b?' sampai '+tglIndo(b):' dan seterusnya'):'Menampilkan semua tanggal.';const p=filterTr({dari:$('rDari').value,sampai:$('rSampai').value,tipe:$('rTipe').value,cari:$('rCari').value,status:$('rStatus').value}),transfers=transferSesuaiFilter();
  $('masuk').textContent=rp(sum(p,'masuk'));$('keluar').textContent=rp(sum(p,'keluar'));$('rRingkas').textContent=p.filter(x=>!x.transferDompetId).length+' transaksi dan '+transfers.length+' perpindahan sesuai filter. Nonaktif tetap tersimpan dan tidak masuk perhitungan.';
- const rows=[...p.filter(x=>!x.transferDompetId).map(x=>({x,key:'tr:'+x.id,tanggal:x.tanggal,ts:x.ts})),...transfers.map(x=>({x,key:'transfer:'+x.id,tanggal:x.tanggal,ts:x.ts}))];const terlihat=new Set(rows.map(r=>r.key));for(const key of pilihanLedger)if(!terlihat.has(key))pilihanLedger.delete(key);ledgerTerlihat=[...terlihat];
+ const rows=[...p.filter(x=>!x.transferDompetId).map(x=>({x,key:'tr:'+x.id,tanggal:x.tanggal,jam:x.jam,ts:x.ts})),...transfers.map(x=>({x,key:'transfer:'+x.id,tanggal:x.tanggal,ts:x.ts}))];const terlihat=new Set(rows.map(r=>r.key));for(const key of pilihanLedger)if(!terlihat.has(key))pilihanLedger.delete(key);ledgerTerlihat=[...terlihat];
  const box=$('rList');box.replaceChildren();if(!rows.length)box.append(el('p','kosong','Tidak ada catatan yang cocok. Coba ubah tanggal, tipe, atau status.'));
  const sorted=urutTerbaru(rows);
  const visible=sorted.slice(0,riwayatLimit);
@@ -8389,7 +8411,7 @@ function renderKalenderCashflow() {
     for (const it of filtered) {
       const row = el('div', 'cal-trx');
       const left = el('div');
-      left.append(el('strong', null, it.judul), el('div', 'muted', it.kategori + ' · ' + (it.cara === 'tunai' || it.tunai ? 'Tunai' : (it.dompetId ? namaDompet(it.dompetId) : 'Non-tunai'))));
+      left.append(el('strong', null, it.judul), el('div', 'muted', (it.jam ? it.jam + ' · ' : '') + it.kategori + ' · ' + (it.cara === 'tunai' || it.tunai ? 'Tunai' : (it.dompetId ? namaDompet(it.dompetId) : 'Non-tunai'))));
       const amt = el('b', it.tipe === 'masuk' ? 'hijau' : 'merah', (it.tipe === 'masuk' ? '+' : '-') + rp(it.total));
       row.append(left, amt);
       detList.appendChild(row);
@@ -10676,7 +10698,7 @@ const BANTUAN = {
   budget: { judul: 'Cara pakai: Batas anggaran', teks:
     '1. Pilih kategori dan periode (minggu atau bulan), lalu isi batasnya.\n2. Bar berubah oranye di 80% dan merah di 100%.\n3. Saat menyimpan pengeluaran di kategori itu, aplikasi memberi peringatan.' },
   catat: { judul: 'Cara pakai: Catat transaksi', teks:
-    'Pemasukan: isi jumlah uang lalu pilih Tunai atau Wallet tujuan. Pilih kategori Saldo awal sekali saja untuk uang yang sudah kamu miliki. Pengeluaran: isi barang atau layanan, jumlah (boleh 0,5), satuan bila perlu, serta harga. Telur 0,5 kg seharga Rp12.000: pilih Harga total dan isi 12000. Untuk beberapa barang tekan + Tambah barang lain. Struk bisa dipilih dari Kamera atau Galeri.\n\nIsian otomatis disimpan sebagai satu draf di browser perangkat ini, termasuk barang, foto, dan rincian pembayaran. Kembali ke Beranda tidak membuang isian. Tekan Lanjutkan draf untuk meneruskan; Buang draf meminta konfirmasi. Draf belum memengaruhi saldo atau riwayat. Saat mengganti draf dengan transaksi lain, kamu diminta konfirmasi.' },
+    'Pemasukan: isi jumlah uang lalu pilih Tunai atau Wallet tujuan. Pilih kategori Saldo awal sekali saja untuk uang yang sudah kamu miliki. Pengeluaran: isi barang atau layanan, jumlah (boleh 0,5), satuan bila perlu, serta harga. Telur 0,5 kg seharga Rp12.000: pilih Harga total dan isi 12000. Untuk beberapa barang tekan + Tambah barang lain. Jam transaksi boleh dikosongkan. Struk bisa dipilih dari Kamera atau Galeri.\n\nIsian otomatis disimpan sebagai satu draf di browser perangkat ini, termasuk barang, foto, dan rincian pembayaran. Kembali ke Beranda tidak membuang isian. Tekan Lanjutkan draf untuk meneruskan; Buang draf meminta konfirmasi. Draf belum memengaruhi saldo atau riwayat. Saat mengganti draf dengan transaksi lain, kamu diminta konfirmasi.' },
 };
 
 function bantuan(k) {
@@ -10691,14 +10713,14 @@ $('btnCashHelp').onclick = () => bantuan('tunai');
 $('btnECashHelp').onclick = () => bantuan('tunai');
 
 // Satu draf lokal utuh; tidak masuk ke ledger sebelum Simpan transaksi berhasil.
-const BIDANG_DRAF = ['tipe','tgl','judul','kategori','iNominalMasuk','iCara','iDigitalSelect','tTag',
+const BIDANG_DRAF = ['tipe','tgl','jam','judul','kategori','iNominalMasuk','iCara','iDigitalSelect','tTag',
   'iNama','iQty','iSatuan','iSatuanLain','iModeHarga','iHarga','iBayarNominal','iKembaliNominal'];
 function adaIsiDraf() {
   return !!(keranjang.length || fotoForm || konteksCatat || !$('scanDraft').hidden ||
     ['judul','iNominalMasuk','tTag','iNama','iHarga','iSatuanLain','iBayarNominal','iKembaliNominal'].some(id => $(id).value.trim()) ||
     $('tipe').value !== 'keluar' || $('iCara').value !== 'tunai' || $('iDigitalSelect').value ||
     $('iQty').value !== '1' || $('iSatuan').value || $('iModeHarga').value !== 'total' ||
-    ($('tgl').value && $('tgl').value !== hariIni()) ||
+    ($('tgl').value && $('tgl').value !== hariIni()) || $('jam').value ||
     ($('kategori').value && $('kategori').value !== KAT.keluar[0]) ||
     DENOM.some(d => Number($('pb-'+d).value) || Number($('pk-'+d).value)));
 }
@@ -10759,7 +10781,7 @@ function resetCatatan() {
   const siap = drafSiap; drafSiap = false; clearTimeout(timerDraf);
   generasiFotoForm++; keranjang=[]; fotoForm=null; konteksCatat=null; drafId=uid();
   $('tipe').value='keluar'; isiKategori(); $('tgl').value=hariIni();
-  ['judul','tTag','iNominalMasuk','fFoto'].forEach(id=>$(id).value='');
+  ['jam','judul','tTag','iNominalMasuk','fFoto'].forEach(id=>$(id).value='');
   $('fotoStatus').textContent='Foto struk (opsional) disimpan di HP, dikecilkan otomatis.';
   $('catatExtra').open=false; resetFormBarang(); resetPecahan(); updateFormJenis(); pesanForm('');
   $('katBaruInput').value = ''; $('katBaruWrap').style.display = 'none'; $('katKustomAksiWrap').style.display = 'none'; $('katTambahPemicuWrap').style.display = 'flex';
@@ -10771,7 +10793,7 @@ function siapkanCatatan(data,pesan) {
     resetCatatan();
     $('tipe').value=data.tipe==='masuk'?'masuk':'keluar';
     isiKategoriSelect($('kategori'),$('tipe').value,data.kategori);
-    $('tgl').value=data.tanggal||hariIni();$('judul').value=data.judul||'';$('tTag').value=(data.tags||[]).join(', ');
+    $('tgl').value=data.tanggal||hariIni();$('jam').value=jamValid(data.jam);$('judul').value=data.judul||'';$('tTag').value=(data.tags||[]).join(', ');
     const items=(data.items||[]).map(i=>({...i})), pertama=items[0];
     if ($('tipe').value==='masuk') isiUang($('iNominalMasuk'),items.length?items.reduce((s,i)=>s+subtotalItem(i),0):'');
     else if (pertama) {
@@ -10993,9 +11015,9 @@ function isiPecahanTransferOtomatis(){const t=dataTransferForm(),old=db.transfer
  else {const p=cariPecahan(t.jumlah,null);if(!p)return transferGagal('Nominal tidak dapat dibagi ke pecahan yang tersedia. Matikan penyesuaian lembar atau isi jumlah yang sesuai.');isiPecahan('tpb',p);isiPecahan('tpk',null);}previewTransferDompet();
 }
 function renderKeamananLedger(){const box=$('ledgerSecurity');box.hidden=!financeMuatError;if(!financeMuatError)return;box.replaceChildren(el('b',null,'Data lama dilindungi.'),el('p',null,financeMuatError+' Jangan bersihkan data browser; pulihkan backup melalui Data & backup.'));const raw=el('button','ghost kecil','Unduh data asli');raw.type='button';raw.onclick=()=>{let txt='';try{txt=localStorage.getItem(KEY)||'';}catch(_){}unduh('keuangan-data-asli-'+hariIni()+'.json',txt,'application/json');};box.append(raw);}
-function eksporLedgerCsv(){const rows=[['Tanggal','Tipe','Transaksi','Kategori','Barang','Jumlah','Satuan','Harga per Satuan','Subtotal','Tag','Dompet','Status','Dihitung dalam laporan','Alasan nonaktif']];
- for(const x of urutTerbaru(db.transaksi)){for(const i of x.items)rows.push([tglIndo(x.tanggal),x.tipe==='masuk'?'Pemasukan':'Pengeluaran',x.judul,x.kategori,i.nama,i.qty,i.satuan||'',i.harga,subtotalItem(i),(x.tags||[]).join(' '),x.dompetId?namaDompet(x.dompetId):x.cara==='tunai'?'Tunai':'',catatanAktif(x)?'Aktif':'Nonaktif',catatanAktif(x)?'Ya':'Tidak',x.alasanNonaktif||'']);}
- for(const t of urutTerbaru(db.transferDompet))rows.push([tglIndo(t.tanggal),t.catatPengeluaran?'Pengeluaran pindah saldo':'Perpindahan saldo',t.catatan||'Pindah saldo','Pindah saldo','Pokok perpindahan',1,'',t.jumlah,t.jumlah,'',namaDompet(t.dariId)+' → '+namaDompet(t.keId),t.aktif===false?'Nonaktif':'Aktif',t.aktif!==false&&t.catatPengeluaran?'Ya':'Tidak',t.alasanNonaktif||'']);
+function eksporLedgerCsv(){const rows=[['Tanggal','Jam','Tipe','Transaksi','Kategori','Barang','Jumlah','Satuan','Harga per Satuan','Subtotal','Tag','Dompet','Status','Dihitung dalam laporan','Alasan nonaktif']];
+ for(const x of urutTerbaru(db.transaksi)){for(const i of x.items)rows.push([tglIndo(x.tanggal),x.jam||'',x.tipe==='masuk'?'Pemasukan':'Pengeluaran',x.judul,x.kategori,i.nama,i.qty,i.satuan||'',i.harga,subtotalItem(i),(x.tags||[]).join(' '),x.dompetId?namaDompet(x.dompetId):x.cara==='tunai'?'Tunai':'',catatanAktif(x)?'Aktif':'Nonaktif',catatanAktif(x)?'Ya':'Tidak',x.alasanNonaktif||'']);}
+ for(const t of urutTerbaru(db.transferDompet))rows.push([tglIndo(t.tanggal),'',t.catatPengeluaran?'Pengeluaran pindah saldo':'Perpindahan saldo',t.catatan||'Pindah saldo','Pindah saldo','Pokok perpindahan',1,'',t.jumlah,t.jumlah,'',namaDompet(t.dariId)+' → '+namaDompet(t.keId),t.aktif===false?'Nonaktif':'Aktif',t.aktif!==false&&t.catatPengeluaran?'Ya':'Tidak',t.alasanNonaktif||'']);
  rows.push([],['Saldo total aktual',saldoTotal()],['Pemasukan laporan',sum(transaksiLaporan(),'masuk')],['Pengeluaran laporan',sum(transaksiLaporan(),'keluar')]);const escCsv=v=>'"'+String(typeof v==='string'&&/^[=+@\-\t\r]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"';unduh('catatan-keuangan.csv','\uFEFF'+rows.map(r=>r.map(escCsv).join(';')).join('\r\n'),'text/csv;charset=utf-8');
 }
 let importLedgerDraft=null;
@@ -11359,6 +11381,7 @@ function tampilkanDrafAi(data) {
   $('aiDraftType').value = data.type === 'masuk' ? 'masuk' : 'keluar';
   isiPilihanKategoriAi($('aiDraftType').value, data.category);
   $('aiDraftDate').value = /^\d{4}-\d{2}-\d{2}$/.test(data.date || '') ? data.date : hariIni();
+  $('aiDraftTime').value = jamValid(data.jam);
   $('aiDraftTitle').value = String(data.title || '').slice(0, 80);
   isiUang($('aiDraftAmount'), Number(data.amount) > 0 ? Number(data.amount) : '');
   $('aiDraftPayment').value = ['tunai','nontunai'].includes(data.paymentMethod) ? data.paymentMethod : '';
@@ -11369,6 +11392,35 @@ function tampilkanDrafAi(data) {
   $('aiSmartMissing').textContent = kurang.length ? 'Perlu dilengkapi atau diperiksa: ' + kurang.join(', ') + '.' : '';
   $('aiSmartPreview').hidden = false;
   statusAi($('aiSmartStatus'), 'Draf berhasil dibuat. Periksa semua isian sebelum digunakan.');
+}
+// Mengenali "jam 7 malam", "pukul 19.30", "setengah 8 pagi", "19:30", dan "hapus jamnya".
+function ekstrakJam(teks) {
+  const asli = String(teks || '');
+  const hasil = { jam: '', hapus: false, jumlah: 0, teks: asli };
+  const buangRe = /\b(?:hapus|hilangkan|hilangin|kosongkan|kosongin|buang|tanpa|batalkan)\s+(?:isian\s+)?(?:jam|waktu)(?:nya)?\b(?!\s+(?:tangan|dinding|weker|pasir|digital|analog|\d))/i;
+  if (buangRe.test(asli)) return { ...hasil, hapus: true, teks: asli.replace(buangRe, ' ') };
+  const umum = asli.match(/\b(?:tadi|nanti|kemarin|kemaren)\s+(pagi|siang|sore|malam|malem|subuh)\b/i) ||
+    asli.match(/\b(pagi|siang|sore|malam|malem)\s+(?:ini|tadi)\b/i) || (/\bsemalam\b/i.test(asli) ? ['', 'malam'] : null);
+  const jamRe = /(?:\b(?:(?:jam|pukul|pkl)(?:nya)?|waktunya)\b\.?\s*(?:(?:beli|transaksi|bayar)(?:nya)?\s*)?((?:[a-z]+\s+){1,4}?(?=(?:jadi|menjadi|ke)\s))?(?:(?:jadi|menjadi|ke|di|sekitar|kira-kira)\s+)*(?:(sekarang|segini|saat\s+ini)\b|(setengah\s+)?(\d{1,2})(?:[.:](\d{2}))?)|\b(\d{1,2}):(\d{2}))(?!\d|[.,:]\d|\s*(?:k|rb|rbu|ribu|jt|juta)\b|\s*%)(?:-?an\b)?(?:\s*(?:lewat|lebih)\s*(\d{1,2})(?:\s*menit)?)?(?:\s*(?:wib|wita|wit)\b)?(?:\s*(pagi|siang|sore|malam|malem|subuh|dini\s+hari)\b)?/gi;
+  hasil.teks = asli.replace(jamRe, (cocok, nama, kini, setengah, j1, m1, j2, m2, lewat, ket, posisi) => {
+    if (/\d\s*$/.test(asli.slice(0, posisi)) && /^jam/i.test(cocok)) return cocok; // "parkir 2 jam 3 kali" = durasi
+    let jam = Number(j1 ?? j2), menit = Number(m1 ?? m2 ?? lewat ?? 0);
+    if (kini) { const d = new Date(); jam = d.getHours(); menit = d.getMinutes(); }
+    else {
+      if (setengah) { jam = (jam + 23) % 24; menit = 30; }
+      const w = String(ket || umum?.[1] || '').toLowerCase();
+      if (w === 'siang' && jam <= 5) jam += 12;
+      else if (w === 'sore' && jam >= 1 && jam <= 7) jam += 12;
+      else if (/^mal[ae]m$/.test(w) && jam >= 6 && jam <= 11) jam += 12;
+      else if (/^(?:mal[ae]m|pagi|subuh|dini)/.test(w) && jam === 12) jam = 0;
+    }
+    const nilai = jamValid(String(jam).padStart(2, '0') + ':' + String(menit).padStart(2, '0'));
+    if (!nilai) return cocok;
+    hasil.jam = nilai; // bila disebut dua kali ("jam 7 jadi jam 8"), yang terakhir berlaku
+    hasil.jumlah++;
+    return ' ' + (nama || ''); // "jam bensin jadi 7 malam": nama tetap dibutuhkan
+  });
+  return hasil;
 }
 function parseTransaksiLokal(teks, today = hariIni(), wallets = [], customCats = []) {
   if (!teks || typeof teks !== 'string') {
@@ -11385,7 +11437,8 @@ function parseTransaksiLokal(teks, today = hariIni(), wallets = [], customCats =
   }
 
   const raw = teks.trim();
-  let cleanTeks = raw;
+  const waktu = ekstrakJam(raw);
+  let cleanTeks = waktu.teks;
 
   // 1. Ekstrak Tanggal
   let date = today;
@@ -11719,6 +11772,7 @@ function parseTransaksiLokal(teks, today = hariIni(), wallets = [], customCats =
   return {
     type,
     date,
+    jam: waktu.jam,
     title,
     category,
     amount,
@@ -11752,6 +11806,7 @@ function analisisSmartAi() {
       data = {
         type: pertama.type || 'keluar',
         date: pertama.date || hariIni(),
+        jam: pertama.jam,
         title: drafts.length <= 2 ? drafts.map(d => d.title).join(' & ') : 'Belanja gabungan (' + drafts.length + ' barang)',
         category: pertama.category || 'Belanja',
         amount: totalSemua,
@@ -11819,7 +11874,7 @@ $('btnAiSmartUse').onclick = () => {
   const items = Array.isArray(aiSmartLast?.items) && aiSmartLast.items.length
     ? aiSmartLast.items
     : [{ nama, qty:1, satuan:'', harga:jumlah, hargaTotal:jumlah }];
-  const data = { tipe, tanggal, judul:nama, kategori, cara, dompetId, tags:Array.isArray(aiSmartLast?.tags)?aiSmartLast.tags.slice(0,3):[], items };
+  const data = { tipe, tanggal, jam: $('aiDraftTime').value, judul:nama, kategori, cara, dompetId, tags:Array.isArray(aiSmartLast?.tags)?aiSmartLast.tags.slice(0,3):[], items };
   $('dlgAiSmart').close();
   siapkanCatatan(data, 'Draf AI siap. Periksa sekali lagi lalu tekan Simpan transaksi.');
 };
@@ -12004,6 +12059,7 @@ function siapkanKonteksAiChat() {
     .map(x => ({
       id: x.id,
       date: x.tanggal,
+      time: x.jam || '',
       title: String(x.judul || x.nama || 'Transaksi').slice(0, 50),
       category: x.kategori || 'Lainnya',
       type: x.tipe === 'masuk' ? 'masuk' : 'keluar',
@@ -12014,6 +12070,7 @@ function siapkanKonteksAiChat() {
 
   return {
     today: sampai,
+    now: new Date().toTimeString().slice(0, 5),
     balance: Math.round(uang.total),
     cashBalance: Math.round(uang.tunai),
     wallets: daftarDompet,
@@ -12087,6 +12144,7 @@ function simpanTransaksiLangsung(data) {
     id: uid(),
     ts: Date.now(),
     tanggal: tgl,
+    jam: jamValid(data.jam),
     tipe,
     judul,
     kategori: kat,
@@ -12122,7 +12180,7 @@ function simpanTrxDariChat(msgId, trxId) {
 
   const res = simpanTransaksiLangsung(trx);
   if (res.ok) {
-    trx.tersimpan = true;
+    riwayat.forEach(m => m.draftTransactions?.forEach(t => { if (t.id === trxId) t.tersimpan = true; }));
     simpanRiwayatAiChat(riwayat);
     renderPesanAiChat();
     beriPesan('✅ Transaksi "' + trx.title + ' (' + rp(trx.amount) + ')" berhasil dicatat!');
@@ -12198,6 +12256,7 @@ function gabungkanDrafChat(msgId) {
     walletId: pertama.walletId || '',
     walletName: pertama.walletName || 'Tunai',
     date: pertama.date || hariIni(),
+    jam: belumSimpan.find(t => t.jam)?.jam || '',
     tags: [...new Set(belumSimpan.flatMap(t => t.tags || []))],
     items,
     isCart: true,
@@ -12286,6 +12345,7 @@ function updateTransaksiLangsung(id, changes = {}) {
   if (x.tunai && (nominalBerubah || cara !== x.cara || tipe !== x.tipe)) x.tunai = null;
   x.tipe = tipe;
   x.tanggal = tgl;
+  if (changes.jam != null) x.jam = jamValid(changes.jam);
   x.kategori = kat;
   x.judul = judul;
   x.total = amount;
@@ -12360,31 +12420,59 @@ function bukaEditTrxDariChat(targetId) {
   bukaEdit(targetId);
 }
 
+const POLA_RP = '(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)\\s*(k|rb|rbu|ribu|jt|juta)?\\b(?!\\s*%)';
+function nilaiRp(angka, satuan = '') {
+  const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(angka) ? Number(angka.replace(/[.,]/g, '')) : parseFloat(angka.replace(',', '.'));
+  const s = String(satuan || '').toLowerCase();
+  return Math.round(n * (/^j/.test(s) ? 1000000 : s ? 1000 : 1));
+}
+// Nominal baru dari kalimat edit: "tambah 5rb", "jadi 25.000", "bukan 20rb tapi 25rb". null = tidak ada.
+function nominalBaruDariTeks(teks, lama) {
+  const s = ekstrakJam(teks).teks.toLowerCase()
+    .replace(/\b(?:tgl|tanggal)\s*\d{1,2}(?:\s+[a-z]+\s+\d{4})?\b/g, ' ').replace(/\b\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?\b/g, ' ')
+    .replace(new RegExp('\\b(?:bukan|jangan)\\s+(?:rp\\.?\\s*)?' + POLA_RP, 'g'), ' ');
+  const sah = (angka, satuan) => { const n = nilaiRp(angka, satuan); return n >= 100 ? n : 0; };
+  const rel = s.match(new RegExp('\\b(?:di)?(tambah|naik|kurang|turun)(?:kan|in|i)?(?:\\s+(?:lagi|sebesar|harganya|nominalnya))*\\s+(?:rp\\.?\\s*)?' + POLA_RP));
+  if (rel && sah(rel[2], rel[3])) return Math.max(1, lama + (/tambah|naik/.test(rel[1]) ? 1 : -1) * sah(rel[2], rel[3]));
+  const balik = s.match(new RegExp('\\b' + POLA_RP + '\\s+di-?tambah(?:kan)?\\b'));
+  if (balik && sah(balik[1], balik[2])) return lama + sah(balik[1], balik[2]);
+  const jadi = [...s.matchAll(new RegExp('\\b(?:jadi|menjadi|ke|sebesar|harusnya|seharusnya)\\s+(?:rp\\.?\\s*)?' + POLA_RP, 'g'))].map(m => sah(m[1], m[2])).filter(Boolean);
+  const semua = [...s.matchAll(new RegExp('\\b' + POLA_RP, 'g'))].map(m => sah(m[1], m[2])).filter(Boolean);
+  const n = jadi.at(-1) || semua.at(-1) || 0;
+  return n && n !== lama ? n : null;
+}
+// Buang bagian "nilai baru" agar nama yang tersisa adalah catatan yang dimaksud: "ubah bensin [jadi 30rb]".
+function teksAcuan(teks) {
+  const s = String(teks || '').toLowerCase();
+  const adaJadi = /\b(?:jadi|jadikan|jadiin|menjadi|ke)\b/.test(s);
+  const tanpaNilai = s.replace(/\b(?:jadi(?:kan|in)?|menjadi|ke|pakai|pake|via|lewat)\b\s+[^,.;(]*?(?=$|[,.;(]|\b(?:untuk|yang|yg|buat|di)\b)/g, ' ');
+  return adaJadi ? tanpaNilai : tanpaNilai.replace(/\b(?:judul|nama|kategori|metode|pembayaran|dompet)(?:nya)?\s+[^,.;(]*/g, ' ');
+}
+
 function cariTransaksiCocok(teks, list = db.transaksi) {
   if (!list || !list.length) return null;
   const raw = teks.toLowerCase();
   const aktif = list.filter(t => catatanAktif(t));
-  const terurut = urutTerbaru(aktif.length ? aktif : list);
+  // "barusan/terakhir" = yang terakhir dicatat, jadi jam beli tidak ikut menentukan.
+  const terurut = [...(aktif.length ? aktif : list)].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || (b.ts - a.ts));
 
-  // 1. Cek kata kunci 'terakhir'
-  if (/\b(terakhir|paling\s*baru|barusan)\b/i.test(raw)) {
-    return terurut[0] || null;
-  }
+  // 1. Cocokkan judul: yang juga cocok nominalnya dulu, lalu judul terpanjang ("kopi susu" sebelum "kopi")
+  const cariJudul = s => {
+    const cocok = terurut.filter(t => {
+      const j = String(t.judul || '').toLowerCase().trim();
+      return j.length >= 2 && new RegExp('(?:^|[^a-z0-9])' + j.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:nya)?(?![a-z0-9])').test(s);
+    });
+    return cocok.find(t => [t.total, t.total / 1000 + 'k', t.total / 1000 + 'rb', t.total / 1000 + ' ribu'].some(n => raw.includes(String(n)))) ||
+      cocok.reduce((a, t) => !a || t.judul.trim().length > a.judul.trim().length ? t : a, null);
+  };
+  const judulAcuan = cariJudul(teksAcuan(raw));
+  if (judulAcuan) return judulAcuan;
 
+  // 2. Cek kata kunci 'terakhir'
+  if (/\b(terakhir|paling\s*baru|barusan)\b/i.test(raw)) return terurut[0] || null;
+  const judulMana = cariJudul(raw);
+  if (judulMana) return judulMana;
   const reversed = terurut;
-
-  // 2. Cocokkan judul transaksi terlebih dahulu (prioritaskan yang juga cocok dengan nominal di teks)
-  let kandidatJudul = null;
-  for (const t of reversed) {
-    const j = String(t.judul || '').toLowerCase().trim();
-    if (j.length >= 2 && raw.includes(j)) {
-      if (raw.includes(String(t.total)) || raw.includes(String(t.total / 1000) + 'k') || raw.includes(String(t.total / 1000) + 'rb') || raw.includes(String(t.total / 1000) + ' ribu')) {
-        return t;
-      }
-      if (!kandidatJudul) kandidatJudul = t;
-    }
-  }
-  if (kandidatJudul) return kandidatJudul;
 
   // 3. Cocokkan kategori transaksi (misal: 'transport', 'makan')
   for (const t of reversed) {
@@ -12417,7 +12505,7 @@ function cariTransaksiCocok(teks, list = db.transaksi) {
 
 function deteksiAksiHapusTrx(teks, list = db.transaksi) {
   const isHapus = /\b(hapus|batalkan|cancel|delete|hilangkan|buang)\s*(?:transaksi|catatan|pengeluaran|pemasukan)?\b/i.test(teks);
-  if (!isHapus) return null;
+  if (!isHapus || ekstrakJam(teks).hapus) return null;
 
   const target = cariTransaksiCocok(teks, list);
   if (!target) return null;
@@ -12429,6 +12517,7 @@ function deteksiAksiHapusTrx(teks, list = db.transaksi) {
     amount: target.total,
     category: target.kategori || 'Lainnya',
     date: target.tanggal,
+    jam: target.jam,
     paymentMethod: target.cara || 'tunai',
     walletName: target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai'),
     tereksekusi: false
@@ -12439,51 +12528,22 @@ function deteksiAksiEditTrx(teks, list = db.transaksi) {
   const target = cariTransaksiCocok(teks, list);
   if (!target) return null;
 
-  const raw = teks.toLowerCase();
-  const isEdit = /\b(ubah|ganti|edit|koreksi|perbaiki|revisi|kurang(?:i|kan)?|naik(?:kan)?|turun(?:kan)?)\b/i.test(raw);
+  const waktu = ekstrakJam(teks);
+  const raw = waktu.teks.toLowerCase();
+  const isEdit = waktu.hapus || /\b(ubah|ganti|edit|koreksi|perbaiki|revisi|ralat|kurang(?:i|kan)?|naik(?:kan)?|turun(?:kan)?)\b/i.test(raw);
 
   const changes = {};
   const oldValues = {};
 
-  // Cek apakah ada instruksi relatif penambahan atau pengurangan nominal
-  const mTambah = raw.match(/\b(?:tambah(?:kan)?|naik(?:kan)?)\s+(?:sebesar\s+)?(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i) ||
-                  raw.match(/\b(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\s*(?:di-?tambah(?:kan)?)\b/i);
-  const mKurang = raw.match(/\b(?:kurang(?:i|kan)?|turun(?:kan)?)\s+(?:sebesar\s+)?(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i);
-
-  const isTambahNominal = mTambah && !/\btambah(?:kan)?\s+(?:transaksi|pengeluaran|pemasukan|catatan)\b/i.test(raw);
+  const isTambahNominal = new RegExp('\\b(?:di)?(?:tambah|naik)(?:kan|in)?\\s+(?:sebesar\\s+)?(?:rp\\.?\\s*)?' + POLA_RP + '|' + POLA_RP + '\\s*di-?tambah').test(raw) &&
+    !/\btambah(?:kan)?\s+(?:transaksi|pengeluaran|pemasukan|catatan)\b/i.test(raw);
   if (!isEdit && !isTambahNominal) return null;
 
-  if (mTambah) {
-    let n = parseFloat(mTambah[1].replace(',', '.'));
-    const unit = (mTambah[2] || '').toLowerCase();
-    if (unit === 'k' || unit === 'rb' || unit === 'ribu') n *= 1000;
-    else if (unit === 'jt' || unit === 'juta') n *= 1000000;
-    if (n > 0) {
-      changes.amount = target.total + Math.round(n);
-      oldValues.amount = target.total;
-    }
-  } else if (mKurang) {
-    let n = parseFloat(mKurang[1].replace(',', '.'));
-    const unit = (mKurang[2] || '').toLowerCase();
-    if (unit === 'k' || unit === 'rb' || unit === 'ribu') n *= 1000;
-    else if (unit === 'jt' || unit === 'juta') n *= 1000000;
-    if (n > 0) {
-      changes.amount = Math.max(1, target.total - Math.round(n));
-      oldValues.amount = target.total;
-    }
-  } else {
-    const mNominal = raw.match(/(?:jadi|menjadi|ke|sebesar)\s+(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i) ||
-                     raw.match(/\b(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)\b/i);
-    if (mNominal) {
-      let n = parseFloat(mNominal[1].replace(',', '.'));
-      const unit = (mNominal[2] || '').toLowerCase();
-      if (unit === 'k' || unit === 'rb' || unit === 'ribu') n *= 1000;
-      else if (unit === 'jt' || unit === 'juta') n *= 1000000;
-      if (n > 0 && Math.round(n) !== target.total) {
-        changes.amount = Math.round(n);
-        oldValues.amount = target.total;
-      }
-    }
+  const nominalBaru = nominalBaruDariTeks(raw, target.total);
+  if (nominalBaru) { changes.amount = nominalBaru; oldValues.amount = target.total; }
+  if (waktu.jam ? waktu.jam !== target.jam : waktu.hapus && target.jam) {
+    changes.jam = waktu.jam;
+    oldValues.jam = target.jam || '';
   }
 
   const mKat = raw.match(/(?:kategori\s*(?:ke|jadi)?|jadi\s*kategori)\s+([a-zA-Z0-9_\s]{3,20})/i);
@@ -12560,6 +12620,7 @@ function bukaDrafDiFormCatat(draft) {
     tipe: draft.type === 'masuk' ? 'masuk' : 'keluar',
     kategori: draft.category || 'Lainnya',
     tanggal: draft.date || hariIni(),
+    jam: draft.jam,
     judul: draft.title || '',
     items,
     cara,
@@ -12570,7 +12631,9 @@ function bukaDrafDiFormCatat(draft) {
 
 function ekstrakDrafTransaksiDariTeks(teks, today = hariIni(), wallets = db.dompet, customCats = [...(katKustom()?.keluar || []), ...(katKustom()?.masuk || [])]) {
   if (!teks || typeof teks !== 'string') return [];
-  const raw = teks.trim();
+  const waktuUmum = ekstrakJam(teks.trim());
+  const raw = waktuUmum.jumlah === 1 ? waktuUmum.teks.trim() : teks.trim();
+  const jamUmum = waktuUmum.jumlah === 1 ? waktuUmum.jam : '';
 
   // Deteksi apakah pengguna secara spesifik meminta penggabungan transaksi / keranjang
   const isMintaGabung = /\b(gabung(?:kan|in)?|satukan|jadikan\s*(?:1|satu)|jadi\s*(?:1|satu)|satu\s*transaksi|keranjang)\b/i.test(raw);
@@ -12632,6 +12695,7 @@ function ekstrakDrafTransaksiDariTeks(teks, today = hariIni(), wallets = db.domp
         walletId: wId,
         walletName: dompetLabel,
         date: parsed.date || today,
+        jam: parsed.jam || jamUmum,
         tags: parsed.tags || [],
         items: [{
           nama: judulBersih,
@@ -12666,6 +12730,7 @@ function ekstrakDrafTransaksiDariTeks(teks, today = hariIni(), wallets = db.domp
         walletId: wId,
         walletName: dompetLabel,
         date: parsed.date || today,
+        jam: parsed.jam || jamUmum,
         tags: parsed.tags || [],
         items: [{
           nama: judulBersih,
@@ -12704,6 +12769,7 @@ function ekstrakDrafTransaksiDariTeks(teks, today = hariIni(), wallets = db.domp
       walletId: drafPertama.walletId || '',
       walletName: drafPertama.walletName || 'Tunai',
       date: drafPertama.date || today,
+      jam: drafPertama.jam,
       tags: [...new Set(hasil.flatMap(h => h.tags || []))],
       items: itemGabungan,
       isCart: true,
@@ -12967,7 +13033,7 @@ function renderPesanAiChat() {
         meta.append(
           el('span', null, '📂 ' + trx.category),
           el('span', null, '💳 ' + dompetNama),
-          el('span', null, '📅 ' + tglIndo(trx.date))
+          el('span', null, '📅 ' + waktuTr({ tanggal: trx.date, jam: trx.jam }))
         );
 
         const actions = el('div', 'ai-chat-trx-actions');
@@ -13026,7 +13092,7 @@ function renderPesanAiChat() {
         meta.append(
           el('span', null, '📂 ' + (act.category || 'Catatan')),
           el('span', null, '💳 ' + (act.walletName || 'Tunai')),
-          el('span', null, '📅 ' + (act.date ? tglIndo(act.date) : 'Terbaru'))
+          el('span', null, '📅 ' + (act.date ? waktuTr({ tanggal: act.date, jam: act.jam }) : 'Terbaru'))
         );
         const actions = el('div', 'ai-chat-trx-actions');
         if (act.tereksekusi) {
@@ -13122,6 +13188,17 @@ function renderPesanAiChat() {
             el('span', 'ai-chat-diff-new', tglIndo(act.changes.date))
           );
           r.append(el('span', null, 'Tanggal:'), valWrap);
+          diffBox.appendChild(r);
+        }
+        if (act.changes && act.changes.jam != null) {
+          const r = el('div', 'ai-chat-diff-row');
+          const valWrap = el('span');
+          valWrap.append(
+            el('span', 'ai-chat-diff-old', act.oldValues?.jam || 'kosong'),
+            document.createTextNode(' ➔ '),
+            el('span', 'ai-chat-diff-new', act.changes.jam || 'kosong')
+          );
+          r.append(el('span', null, 'Jam:'), valWrap);
           diffBox.appendChild(r);
         }
 
@@ -14295,13 +14372,13 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
 
   const recentStr = context.recentTransactions && context.recentTransactions.length
     ? context.recentTransactions.slice(0, 60).map((t, idx) =>
-        `${idx + 1}. [${t.date}] ${t.title} (${t.type === 'masuk' ? '+' : '-'}${rp(t.amount)}, ${t.category}, ${t.wallet || t.payment}) {id:${t.id}}`
+        `${idx + 1}. [${t.date}${t.time ? ' ' + t.time : ''}] ${t.title} (${t.type === 'masuk' ? '+' : '-'}${rp(t.amount)}, ${t.category}, ${t.wallet || t.payment}) {id:${t.id}}`
       ).join('\n')
     : 'Belum ada transaksi aktif';
 
   const systemInstruction = 'Kamu adalah Asisten AI pribadi yang ramah, santun, cerdas, dan bijak di ' + namaKeuanganTampil() + '.\n\n' +
     'Data ringkasan keuangan pengguna saat ini:\n' +
-    '• Tanggal Hari Ini: ' + tglIndo(context.today || hariIni()) + ' (' + (context.today || hariIni()) + ')\n' +
+    '• Tanggal Hari Ini: ' + tglIndo(context.today || hariIni()) + ' (' + (context.today || hariIni()) + '), jam ' + (context.now || '-') + '\n' +
     '• Total Saldo: ' + rp(context.balance) + ' (Kas Tunai: ' + rp(context.cashBalance) + ')\n' +
     '• Dompet / Rekening: ' + walletsStr + '\n' +
     '• Pengeluaran 30 hari: ' + rp(context.summary30d.expense) + '\n' +
@@ -14313,6 +14390,7 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     'Rekap per bulan (terbaru dulu, bulan pertama mungkin belum genap):\n' + bulananStr + '\n\n' +
     'Riwayat Transaksi Terbaru (URUTAN 1 = transaksi PALING AKHIR / TERBARU):\n' +
     recentStr + '\n\n' +
+    (context.pendingDrafts?.length ? 'DRAF BELUM DISIMPAN (terbaru dulu):\n' + context.pendingDrafts.map(t => `- ${t.title} (${t.type}, ${rp(t.amount)}, ${t.category}, ${t.wallet}, ${t.date}${t.time ? ' ' + t.time : ''}) {id:${t.id}}`).join('\n') + '\nJika pengguna mengoreksi catatan tanpa menyebut transaksi lain yang sudah tersimpan, yang dimaksud adalah draf ini: pakai blok update dengan targetId draf, jangan membuat transaksi baru.\n\n' : '') +
     'Pengetahuan Lengkap Seluruh Fitur Aplikasi ' + namaKeuanganTampil() + ':\n' +
     '1. Beranda & Dompet Multi-Akun: Mendukung uang tunai fisik (dengan pelacakan jumlah lembar/keping pecahan Rp100k-Rp100 pas & kembalian) dan dompet digital/bank tanpa batas (DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll). Fitur "Pindahkan Uang" mendukung transfer antar dompet & tarik tunai dengan biaya admin dan opsi masuk laporan pengeluaran. Dompet juga mengizinkan saldo minus (PayLater / Kartu Kredit) dengan peringatan visual.\n' +
     '2. Catatan Tempel (Sticky Notes) 3D: Papan memo bergaya post-it 3D realistis bertekstur lipatan, bayangan sudut (curled peel shadow), pushpin, dan selotip washi tape. Dilengkapi pin/sematkan ke atas, 6 preset warna pastel + pemilih warna kustom 16 juta warna (hex picker #rrggbb) dengan kalkulasi kontras warna teks otomatis (WCAG), filter warna chip, serta otomatis masuk backup & restore.\n' +
@@ -14346,13 +14424,14 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
     '    "category": "Transportasi",\n' +
     '    "paymentMethod": "nontunai",\n' +
     '    "walletName": "DANA",\n' +
-    '    "date": "' + hariIni() + '"\n' +
+    '    "date": "' + hariIni() + '",\n' +
+    '    "time": "19:30"\n' +
     '  }\n' +
     ']\n' +
     '```\n' +
-    'Jika pembayaran tunai, isi paymentMethod "tunai" dan walletName null. Jika pembayaran menggunakan e-wallet atau rekening bank (seperti DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll), selalu set paymentMethod "nontunai" dan walletName sesuai nama dompet/bank tersebut. Untuk belanja beberapa barang dalam satu transaksi, tambahkan "items": [{"nama","qty","satuan","harga","hargaTotal"}].\n' +
-    '9. MENGUBAH transaksi yang sudah ada (nominal, judul, kategori, dompet, tanggal): JANGAN pakai blok transactions. Sertakan blok berikut, targetId diambil dari {id:...} pada riwayat, isi hanya field yang berubah, newAmount = nominal akhir:\n' +
-    '```json:update\n[{"targetId":"ID","title":"judul lama","newAmount":35000,"newTitle":"...","newCategory":"...","newWalletName":"DANA atau Tunai","newDate":"YYYY-MM-DD"}]\n```\n' +
+    'Field "time" adalah jam beli format 24 jam HH:MM, OPSIONAL: isi hanya jika pengguna menyebut jam, jangan mengarang. Jika pembayaran tunai, isi paymentMethod "tunai" dan walletName null. Jika pembayaran menggunakan e-wallet atau rekening bank (seperti DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dll), selalu set paymentMethod "nontunai" dan walletName sesuai nama dompet/bank tersebut. Untuk belanja beberapa barang dalam satu transaksi, tambahkan "items": [{"nama","qty","satuan","harga","hargaTotal"}].\n' +
+    '9. MENGUBAH transaksi yang sudah ada (nominal, judul, kategori, dompet, tanggal, jam): JANGAN pakai blok transactions. Sertakan blok berikut, targetId diambil dari {id:...} pada riwayat, isi hanya field yang berubah, newAmount = nominal akhir:\n' +
+    '```json:update\n[{"targetId":"ID","title":"judul lama","newAmount":35000,"newTitle":"...","newCategory":"...","newWalletName":"DANA atau Tunai","newDate":"YYYY-MM-DD","newTime":"HH:MM, atau none untuk mengosongkan jam"}]\n```\n' +
     '10. MENGHAPUS transaksi: sertakan blok berikut. Perubahan dan penghapusan baru berlaku setelah pengguna menekan tombol konfirmasi, jadi jangan bilang sudah diubah/dihapus.\n' +
     '```json:delete\n[{"targetId":"ID","title":"judul"}]\n```\n' +
     '11. ANALISA & SARAN: saat diminta analisa, evaluasi, atau saran, berikan (a) ringkasan singkat, (b) tabel Markdown perbandingan antar bulan atau per kategori, (c) temuan penting, (d) 2-3 saran konkret bernominal yang mengaitkan anggaran, target tabungan, dan tagihan rutin. Arahkan ke fitur aplikasi yang relevan. Hitung hanya dari data di atas.';
@@ -14459,29 +14538,77 @@ async function tanyaGeminiLangsung(apiKey, message, history, context) {
   throw new Error('Gagal menghubungi Google Gemini: ' + (lastErrorMsg || 'Model tidak merespons'));
 }
 
-function cariDrafTransaksiAktif(riwayat = muatRiwayatAiChat()) {
-  if (!Array.isArray(riwayat) || !riwayat.length) return null;
+// Semua draf yang belum disimpan, pesan terbaru dulu; salinan lama dari draf yang sama diabaikan.
+function daftarDrafAktif(riwayat) {
+  const tersimpan = new Set(riwayat.flatMap(m => m?.draftTransactions || []).filter(t => t?.tersimpan).map(t => t.id));
+  const dilihat = new Set(), hasil = [];
   for (let i = riwayat.length - 1; i >= 0; i--) {
-    const msg = riwayat[i];
-    if (msg && msg.role === 'assistant' && Array.isArray(msg.draftTransactions) && msg.draftTransactions.length) {
-      const unsaved = msg.draftTransactions.find(t => t && !t.tersimpan);
-      if (unsaved) {
-        return { msg, draft: unsaved, msgIndex: i };
-      }
+    for (const draft of riwayat[i]?.role === 'assistant' && riwayat[i].draftTransactions || []) {
+      if (!draft || tersimpan.has(draft.id) || dilihat.has(draft.id)) continue;
+      dilihat.add(draft.id);
+      hasil.push({ msg: riwayat[i], draft });
     }
   }
-  return null;
+  return hasil;
+}
+
+const KATA_UMUM = new Set(('beli belanja bayar jajan transaksi draf draft catatan catat catatkan tolong coba mohon yang yg tadi barusan itu ini dong deh sih nih aja saja kak min ' +
+  'untuk buat dan dengan dari jadi jadikan jadiin menjadi ubah ubahin diubah ganti gantiin diganti edit koreksi perbaiki revisi ralat benerin betulkan benarkan salah maaf eh oh harusnya seharusnya maksud maksudku ' +
+  'bukan tapi jangan pakai pake via lewat harga nominal jumlah total biaya judul nama kategori dompet metode pembayaran tunai cash nontunai rekening jam pukul waktu tanggal tgl hari kemarin lusa besok semalam ' +
+  'rupiah ribu juta pagi siang sore malam terakhir semua semuanya pertama kedua ketiga keempat hapus batal batalkan buang cancel tidak nggak gak enggak bisa mau aku saya minta lagi sudah udah belum ' +
+  'tambah tambahkan tambahin naik naikkan naikin kurang kurangi kurangin turun turunkan turunin sebesar isi masukkan kosongkan hilangkan tanpa pemasukan pengeluaran ' +
+  'cek lihat lagian kayaknya soalnya dibenerin dibetulkan dibenarkan diperbaiki diedit dirubah rubah dana gopay ovo shopeepay linkaja spay bca mandiri bri bni cimb jago seabank jenius').split(' '));
+const kataNama = teks => [...new Set((ekstrakJam(teks).teks.toLowerCase().match(/[a-z0-9]+/g) || [])
+  .filter(k => !KATA_UMUM.has(k)).map(k => k.length > 5 ? k.replace(/nya$/, '') : k).filter(k => k.length > 1 && !/^\d/.test(k) && !KATA_UMUM.has(k)))];
+
+// Menentukan catatan yang dimaksud: draf mana, transaksi tersimpan, atau perlu ditanyakan.
+function rujukDraf(teks, daftar) {
+  if (!daftar.length) return { jenis: 'tersimpan', target: [] };
+  const grup = daftar.filter(d => d.msg === daftar[0].msg);
+  const nomor = teks.match(/\(draf (\d+)/i);
+  if (nomor && grup[nomor[1] - 1]) return { jenis: 'draf', target: [grup[nomor[1] - 1]], yakin: true };
+  if (/\b(?:riwayat|tersimpan|(?:sudah|udah|yang)\s+(?:di)?simpan)\b/i.test(teks)) return { jenis: 'tersimpan', target: [] };
+  const kata = kataNama(teksAcuan(teks));
+  const skor = judul => { const j = new Set(kataNama(judul)); return kata.filter(k => j.has(k)).length; };
+  const skorDraf = daftar.map(d => skor([d.draft.title, ...(d.draft.items || []).map(i => i.nama)].join(' ')));
+  const maks = Math.max(...skorDraf);
+  if (kata.length && db.transaksi.some(t => skor(t.judul) > maks)) return { jenis: 'tersimpan', target: [] };
+  const semua = /\bsemua(?:nya)?\b/i.test(teks);
+  if (maks && !semua) {
+    const cocok = daftar.filter((d, i) => skorDraf[i] === maks), target = cocok.filter(d => d.msg === cocok[0].msg);
+    return { jenis: target.length > 1 ? 'pilih' : 'draf', target, yakin: true };
+  }
+  // Transaksi yang disimpan setelah draf dibuat lebih "barusan" daripada draf itu.
+  if (!kata.length && /\b(?:terakhir|barusan)\b/i.test(teks) && !/\bdraf/i.test(teks) && db.transaksi.some(t => t.ts > (daftar[0].msg.ts || 0)))
+    return { jenis: 'tersimpan', target: [] };
+  const yakin = !kata.length || /\bdraft?\b/i.test(teks);
+  if (semua) return { jenis: 'draf', target: grup, yakin };
+  const urut = teks.toLowerCase().match(/\b(?:pertama|kedua|ketiga|keempat|terakhir|(?:ke-?|nomor\s*|no\.?\s*)([1-9]))\b/);
+  if (urut && grup.length > 1) {
+    const ke = urut[1] ? urut[1] - 1 : { pertama: 0, kedua: 1, ketiga: 2, keempat: 3 }[urut[0]] ?? grup.length - 1;
+    if (grup[ke]) return { jenis: 'draf', target: [grup[ke]], yakin: true };
+  }
+  return { jenis: grup.length > 1 ? 'pilih' : 'draf', target: grup, yakin };
+}
+
+// true bila kalimatnya mengoreksi sesuatu, bukan bertanya atau mencatat transaksi baru.
+function niatEditCatatan(teks) {
+  const s = ekstrakJam(teks).teks.toLowerCase();
+  if (/\b(?:berapa|kenapa|bagaimana|gimana|mengapa)\b/.test(s)) return false;
+  const adaNominal = new RegExp('\\b' + POLA_RP).test(s);
+  if (/^\s*(?:(?:tolong|coba|mohon)\s+)*(?:catat(?:kan|in)?|tulis(?:kan)?)\b/.test(s) && adaNominal) return false;
+  if (/\btambah(?:kan|in)?\s+(?!(?:lagi|sebesar|harga|nominal|rp|\d))[a-z]/.test(s) && !/\b(?:jam|catatan|draf)/.test(teks.toLowerCase())) return false;
+  if (/\b(?:ubah(?:in)?|diubah|ganti(?:in)?|diganti|edit|koreksi|perbaiki|revisi|ralat|benerin|betulkan|benarkan|salah|(?:se)?harusnya|jadi(?:kan|in)?|menjadi|jangan|bukan|maksud(?:ku|nya)?|kurang(?:i|in|kan)|naik(?:kan|in)|turun(?:kan|in)|kosongkan|draft?)\b/.test(s) || ekstrakJam(teks).hapus) return true;
+  if (/\b(?:apa|apakah|tabel|rekap|analisis|analisa|cek|lihat|tampilkan|saran|tips|saldo|catat|catatkan|beli|belanja|bayar|jajan|makan|dapat|terima|gaji|habis)\b/.test(s)) return false;
+  return teks.trim().split(/\s+/).length <= 6;
 }
 
 function deteksiAksiEditDraf(teks, draft) {
   if (!teks || !draft || typeof teks !== 'string') return null;
-  const raw = teks.trim();
-  const lower = raw.toLowerCase();
-
-  const isEditWord = /\b(ubah|ganti|edit|koreksi|perbaiki|revisi|jadikan|pakai|pake|jangan|ke|jadi|buat)\b/i.test(raw);
-  const mentionsField = /\b(kategori|metode|pembayaran|nominal|jumlah|harga|biaya|judul|nama|dompet|rekening|dana|gopay|ovo|shopeepay|linkaja|tunai|cash)\b/i.test(raw);
-
-  if (!isEditWord && !mentionsField) return null;
+  const waktu = ekstrakJam(teks.replace(/\((?:draf \d|semua draf)[^)]*\)/gi, ' ').trim());
+  const raw = waktu.teks.trim();
+  // "bukan dana tapi gopay": yang ditolak dibuang supaya tidak terbaca sebagai nilai baru
+  const lower = raw.toLowerCase().replace(/\b(?:bukan|jangan)\s+(?:pakai\s+|pake\s+)?[^\s,]+/g, ' ');
 
   const changes = {};
   const oldValues = {};
@@ -14521,7 +14648,7 @@ function deteksiAksiEditDraf(teks, draft) {
   }
 
   // 2. Cek Pembayaran & Dompet
-  const isTunai = /\b(?:metode\s*(?:pembayaran\s*)?)?(?:tunai|cash|kontan)\b/i.test(lower) && !/\b(bukan|jangan)\s*(?:tunai|cash)\b/i.test(lower);
+  const isTunai = /\b(?:tunai|cash|kontan)\b/i.test(lower) && !/\b(?:dari|semula)\s+(?:tunai|cash|kontan)\b/i.test(lower);
   if (isTunai) {
     if (draft.paymentMethod !== 'tunai') {
       changes.paymentMethod = 'tunai';
@@ -14531,7 +14658,7 @@ function deteksiAksiEditDraf(teks, draft) {
       oldValues.walletName = draft.walletName || 'Non-tunai';
     }
   } else {
-    const ewalletMatch = lower.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/i);
+    const ewalletMatch = [...lower.matchAll(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/gi)].at(-1);
     let targetWalletName = '';
     if (ewalletMatch) {
       const matchedCode = ewalletMatch[1].toLowerCase();
@@ -14562,33 +14689,45 @@ function deteksiAksiEditDraf(teks, draft) {
   }
 
   // 3. Cek Nominal
-  const mNominal = lower.match(/(?:nominal|jumlah|harga|biaya|jadi|menjadi|ke|sebesar)\s*(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?\b/i);
-  if (mNominal) {
-    let n = parseFloat(mNominal[1].replace(',', '.'));
-    const unit = (mNominal[2] || '').toLowerCase();
-    if (unit === 'k' || unit === 'rb' || unit === 'ribu') n *= 1000;
-    else if (unit === 'jt' || unit === 'juta') n *= 1000000;
-    const finalAmount = Math.round(n);
-    if (finalAmount > 0 && finalAmount !== draft.amount) {
-      changes.amount = finalAmount;
+  const keranjangDraf = Array.isArray(draft.items) && draft.items.length > 1;
+  let salahBarang = false;
+  if (keranjangDraf) {
+    // Nominal keranjang berasal dari barangnya, jadi yang diubah adalah harga barang yang disebut.
+    const kata = kataNama(teksAcuan(raw));
+    const i = draft.items.findIndex(it => kataNama(it.nama).some(k => kata.includes(k)));
+    const lama = i < 0 ? draft.amount : subtotalItem(draft.items[i]), baru = nominalBaruDariTeks(raw, lama);
+    if (baru && i < 0) salahBarang = true;
+    else if (baru) {
+      changes.items = draft.items.map((it, n) => n === i ? { ...it, harga: baru / (Number(it.qty) || 1), hargaTotal: baru } : it);
+      changes.amount = draft.amount - lama + baru;
       oldValues.amount = draft.amount;
     }
+  } else {
+    const baru = nominalBaruDariTeks(raw, draft.amount);
+    if (baru) { changes.amount = baru; oldValues.amount = draft.amount; }
   }
 
   // 4. Cek Judul
-  const mJudul = lower.match(/(?:judul|nama|catatan)\s*(?:jadi|ke|nya)?\s+([^,.;]+)/i);
+  const adaBidang = /\b(?:kategori|dompet|metode|harga|nominal|jumlah|biaya|jam|tanggal|tgl|tunai|pemasukan|pengeluaran)/i.test(lower);
+  const mJudul = lower.match(/\b(?:judul|nama)(?:nya)?\s*(?:jadi|menjadi|ke|:)?\s+([^,.;(]+)/i) ||
+    (!adaBidang && !Object.keys(changes).length && !waktu.jam && lower.match(/\b(?:ubah|ganti|ralat|salah|harusnya)\b[^,.;]*?\b(?:jadi|menjadi|ke)\s+([a-z][^,.;(\d?]{1,60})$/i));
   if (mJudul) {
-    const rawJudul = mJudul[1].replace(/\b(dan|serta|dengan|pakai|pake|via|lewat|kategori|metode|nominal)\b.*$/i, '').trim();
-    if (rawJudul && rawJudul.toLowerCase() !== draft.title.toLowerCase()) {
-      changes.title = rawJudul.charAt(0).toUpperCase() + rawJudul.slice(1);
+    const rawJudul = mJudul[1].replace(/^.*\b(?:jadi|menjadi)\s+/, '').replace(/\b(dan|serta|dengan|pakai|pake|via|lewat|kategori|metode|nominal|harga)(?:nya)?\b.*$/i, '').replace(/\s+(?:aja|saja|ya|dong|deh)\s*$/i, '').trim();
+    if (rawJudul && !/\d/.test(rawJudul) && rawJudul.toLowerCase() !== draft.title.toLowerCase()) {
+      changes.title = (rawJudul.charAt(0).toUpperCase() + rawJudul.slice(1)).slice(0, 80);
       oldValues.title = draft.title;
     }
   }
 
+  if (waktu.jam ? waktu.jam !== draft.jam : waktu.hapus && draft.jam) {
+    changes.jam = waktu.jam;
+    oldValues.jam = draft.jam || '';
+  }
+
   // 5. Cek Tanggal
   if (typeof parseTransaksiLokal === 'function') {
-    const parsedTrx = parseTransaksiLokal(raw, draft.date || hariIni());
-    if (parsedTrx && parsedTrx.date && parsedTrx.date !== draft.date && /\b(kemarin|lusa|tanggal|tgl|hari ini)\b/i.test(lower)) {
+    const parsedTrx = parseTransaksiLokal(raw, hariIni());
+    if (parsedTrx && parsedTrx.date && parsedTrx.date !== draft.date && /\b(?:kemarin|lusa|semalam|tanggal|tgl|hari ini)\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|ag[su]|sep|okt|nov|des)|\d[-/]\d/i.test(lower)) {
       changes.date = parsedTrx.date;
       oldValues.date = draft.date;
     }
@@ -14603,12 +14742,60 @@ function deteksiAksiEditDraf(teks, draft) {
     oldValues.type = draft.type;
   }
 
-  if (!Object.keys(changes).length) return null;
+  if (!Object.keys(changes).length) return salahBarang ? { changes, oldValues, salahBarang } : null;
 
   return {
     changes,
     oldValues
   };
+}
+
+function terapkanKeDraf(draft, changes) {
+  Object.assign(draft, changes);
+  // Rincian barang ikut diperbarui; kalau tidak, nominal kembali ke angka lama saat data dimuat ulang.
+  if (!changes.items && !(draft.items?.length > 1))
+    draft.items = [{ nama: draft.title, qty: 1, satuan: '', harga: draft.amount, hargaTotal: draft.amount }];
+}
+
+// Terapkan perubahan, lalu pindahkan kartu draf ke pesan terbaru supaya hanya ada satu salinan.
+function balasDrafDiubah(riwayat, hasil) {
+  const daftar = daftarDrafAktif(riwayat), rincian = [], pesan = new Set();
+  hasil.forEach(({ id, changes, oldValues }) => {
+    const d = daftar.find(x => x.draft.id === id);
+    if (!d) return;
+    const nama = d.draft.title;
+    terapkanKeDraf(d.draft, changes);
+    pesan.add(d.msg);
+    const b = [];
+    if (changes.category) b.push('• Kategori: **' + oldValues.category + '** ➔ **' + changes.category + '**');
+    if (changes.walletName) b.push('• Metode: **' + (oldValues.walletName || 'Tunai') + '** ➔ **' + changes.walletName + '**');
+    if (changes.amount) b.push('• Nominal: **' + rp(oldValues.amount) + '** ➔ **' + rp(changes.amount) + '**');
+    if (changes.title) b.push('• Judul: **' + oldValues.title + '** ➔ **' + changes.title + '**');
+    if (changes.date) b.push('• Tanggal: **' + tglIndo(oldValues.date) + '** ➔ **' + tglIndo(changes.date) + '**');
+    if (changes.jam != null) b.push('• Jam: **' + (oldValues.jam || 'kosong') + '** ➔ **' + (changes.jam || 'kosong') + '**');
+    if (changes.type) b.push('• Jenis: **' + (changes.type === 'masuk' ? 'Pemasukan' : 'Pengeluaran') + '**');
+    rincian.push((hasil.length > 1 ? '**' + nama + '**\n' : '') + b.join('\n'));
+  });
+  if (!pesan.size) return false;
+  const pindah = daftar.filter(d => pesan.has(d.msg)).map(d => d.draft), idPindah = new Set(pindah.map(t => t.id));
+  riwayat.forEach(m => { if (m.draftTransactions) m.draftTransactions = m.draftTransactions.filter(t => t.tersimpan || !idPindah.has(t.id)); });
+  riwayat.push({
+    id: uid(),
+    role: 'assistant',
+    text: 'Siap! Draf transaksimu sudah kuperbarui (belum disimpan):\n' + rincian.join('\n\n') + '\n\nPeriksa kartu draf di bawah lalu tekan **➕ Simpan** jika sudah sesuai.',
+    draftTransactions: pindah,
+    suggestions: ['Simpan', 'Buka formulir catat', 'Berapa sisa saldo di semua dompetku?'],
+    ts: Date.now()
+  });
+  simpanRiwayatAiChat(riwayat);
+  renderPesanAiChat();
+  return true;
+}
+
+function balasAi(riwayat, text, suggestions = []) {
+  riwayat.push({ id: uid(), role: 'assistant', text, suggestions, ts: Date.now() });
+  simpanRiwayatAiChat(riwayat);
+  renderPesanAiChat();
 }
 
 function drafDariAi(t, teks, tunggal) {
@@ -14631,6 +14818,7 @@ function drafDariAi(t, teks, tunggal) {
     walletId: wId,
     walletName: isNonTunai ? (wName || (wId ? namaDompet(wId) : 'Non-tunai')) : 'Tunai',
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : hariIni(),
+    jam: jamValid(t.time) || ekstrakJam(teks).jam,
     items: Array.isArray(t.items) && t.items.length ? t.items : [{ nama: title, qty: 1, satuan: '', harga: amount, hargaTotal: amount }],
     isCart: Boolean(t.isCart || (Array.isArray(t.items) && t.items.length > 1)),
     tersimpan: false
@@ -14652,13 +14840,12 @@ function hapusDariAi(d, teks) {
     category: target.kategori || 'Lainnya',
     walletName: target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai'),
     date: target.tanggal,
+    jam: target.jam,
     tereksekusi: false
   };
 }
 
-function ubahDariAi(u, teks) {
-  const target = targetAksiAi(u, teks);
-  if (!target) return null;
+function bedaDariAi(u, target) {
   const changes = {};
   const oldValues = {};
   const ganti = (kunci, baru, lama) => {
@@ -14671,8 +14858,27 @@ function ubahDariAi(u, teks) {
   const dompetLama = target.dompetId ? namaDompet(target.dompetId) : (target.cara === 'nontunai' ? 'Non-tunai' : 'Tunai');
   if (u.newWalletName) ganti('walletName', String(u.newWalletName).trim(), dompetLama);
   else if (u.newPaymentMethod === 'tunai' && target.cara === 'nontunai') ganti('walletName', 'Tunai', dompetLama);
-  if (!Object.keys(changes).length) return null;
-  return { id: uid(), targetId: target.id, title: target.judul, changes, oldValues, tereksekusi: false };
+  const jamBaru = u.newTime === 'none' ? '' : jamValid(u.newTime);
+  if ((jamBaru || u.newTime === 'none') && jamBaru !== (target.jam || '')) { changes.jam = jamBaru; oldValues.jam = target.jam || ''; }
+  return Object.keys(changes).length ? { changes, oldValues } : null;
+}
+
+function ubahDariAi(u, teks) {
+  const target = targetAksiAi(u, teks);
+  const beda = target && bedaDariAi(u, target);
+  return beda && { id: uid(), targetId: target.id, title: target.judul, ...beda, tereksekusi: false };
+}
+
+function ubahDrafDariAi(u, draft) {
+  const beda = bedaDariAi(u, { judul: draft.title, total: draft.amount, kategori: draft.category, tanggal: draft.date, jam: draft.jam, cara: draft.paymentMethod, dompetId: draft.walletId });
+  if (!beda) return null;
+  const c = beda.changes;
+  if (draft.items?.length > 1) delete c.amount;
+  if (c.walletName) {
+    const tunai = /^(?:tunai|cash)$/i.test(c.walletName);
+    Object.assign(c, { paymentMethod: tunai ? 'tunai' : 'nontunai', walletId: tunai ? '' : idDompetDariNama(c.walletName, true) });
+  }
+  return Object.keys(c).length ? { id: draft.id, ...beda } : null;
 }
 
 async function kirimPesanAiChat(pertanyaanKustom = null) {
@@ -14735,69 +14941,59 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
   }
 
   // 0b. Cek apakah ada draf transaksi aktif di obrolan yang ingin diubah, digabungkan jadi keranjang, atau dibatalkan
-  const activeDraftInfo = cariDrafTransaksiAktif(riwayat.slice(0, -1));
-  if (activeDraftInfo) {
+  const drafAktif = daftarDrafAktif(riwayat);
+  const rujukan = rujukDraf(teks, drafAktif);
+  const niatEdit = niatEditCatatan(teks);
+  // Koreksi yang tidak menyebut transaksi tersimpan selalu milik draf, jangan sampai mengenai catatan lain.
+  const untukDraf = niatEdit && rujukan.jenis !== 'tersimpan';
+  if (drafAktif.length) {
+    const grup = drafAktif.filter(d => d.msg === drafAktif[0].msg);
     const isGabungDraf = /\b(gabung(?:kan|in)?|satukan|jadikan\s*(?:1|satu)|jadi\s*(?:1|satu)|satu\s*transaksi|keranjang)\b/i.test(teks);
-    const unsavedMulti = activeDraftInfo.msg.draftTransactions.filter(t => !t.tersimpan);
-    if (isGabungDraf && unsavedMulti.length >= 2) {
-      gabungkanDrafChat(activeDraftInfo.msg.id);
+    if (isGabungDraf && grup.length >= 2 && !new RegExp('\\b' + POLA_RP).test(teks.replace(/\b(?:jadi|jadikan)\s*1\b/i, ''))) {
+      gabungkanDrafChat(grup[0].msg.id);
       return;
     }
 
-    const isBatalDraf = /\b(batal|batalkan|hapus|buang)\s*(?:draf|draft|catatan\s*tadi)?\b/i.test(teks) &&
-                        !/\b(transaksi|riwayat|chat|obrolan)\b/i.test(teks);
+    if (/^(?:(?:ya|iya|ok|oke|sip|yaudah|tolong|langsung)[\s,]+)*(?:simpan|konfirmasi|confirm|save)(?:kan|in)?(?:\s+(?:aja|saja|ya|dong|draft?(?:nya)?|semua(?:nya)?|transaksi(?:nya)?|itu|ini|sekarang))*[.!]*$/i.test(teks)) {
+      simpanSemuaTrxDariChat(grup[0].msg.id);
+      riwayat = muatRiwayatAiChat();
+      const sisa = daftarDrafAktif(riwayat).filter(d => grup.some(g => g.draft.id === d.draft.id)).length;
+      balasAi(riwayat, sisa ? sisa + ' draf belum bisa disimpan. Periksa nominal dan dompetnya, lalu coba lagi.' : '✅ Tersimpan: ' + grup.map(d => '**' + d.draft.title + '** (' + rp(d.draft.amount) + ')').join(', ') + '.', ['Buka menu riwayat', 'Berapa sisa saldo di semua dompetku?']);
+      return;
+    }
+
+    const pilihDraf = (tanya, chipSemua) => balasAi(riwayat, tanya + '\n' + rujukan.target.map((d, i) => (i + 1) + '. **' + d.draft.title + '** (' + rp(d.draft.amount) + ')').join('\n'),
+      [...rujukan.target.slice(0, 4).map(d => teks + ' (draf ' + (drafAktif.filter(x => x.msg === d.msg).indexOf(d) + 1) + ': ' + d.draft.title + ')'), ...(chipSemua ? [chipSemua] : [])]);
+
+    const isBatalDraf = /\b(?:batal(?:kan|in)?|hapus|buang|cancel|(?:ga|gak|nggak|tidak)\s*jadi)\b/i.test(teks) && !/\b(?:jangan|riwayat|chat|obrolan|anggaran|budget|target|backup|pin)\b/i.test(teks) &&
+      !ekstrakJam(teks).hapus && rujukan.jenis !== 'tersimpan' && rujukan.yakin && (/\bdraft?\b/i.test(teks) || !/\btransaksi\s+terakhir|semua\s+transaksi\b/i.test(teks));
     if (isBatalDraf) {
-      activeDraftInfo.msg.draftTransactions = activeDraftInfo.msg.draftTransactions.filter(t => t.id !== activeDraftInfo.draft.id);
-      riwayat.push({
-        id: uid(),
-        role: 'assistant',
-        text: 'Draf transaksi **' + activeDraftInfo.draft.title + '** telah dibatalkan.',
-        suggestions: ['Catat transaksi baru', 'Berapa sisa saldo di semua dompetku?'],
-        ts: Date.now()
-      });
-      simpanRiwayatAiChat(riwayat);
-      renderPesanAiChat();
+      if (rujukan.jenis === 'pilih') return pilihDraf('Draf mana yang mau dibatalkan?', 'Batalkan semua draf');
+      const id = new Set(rujukan.target.map(d => d.draft.id));
+      riwayat.forEach(m => { if (m.draftTransactions) m.draftTransactions = m.draftTransactions.filter(t => t.tersimpan || !id.has(t.id)); });
+      balasAi(riwayat, 'Draf transaksi ' + rujukan.target.map(d => '**' + d.draft.title + '**').join(', ') + ' telah dibatalkan. Transaksi yang sudah tersimpan tidak berubah.', ['Catat transaksi baru', 'Berapa sisa saldo di semua dompetku?']);
       return;
     }
 
-    const isTanya = /\b(berapa|apakah|apa|bagaimana|gimana|kenapa|tabel|rekap|analisis|analisa|cek|lihat|tampilkan|saran|tips|saldo)\b/i.test(teks);
-    const editDraf = isTanya ? null : deteksiAksiEditDraf(teks, activeDraftInfo.draft);
-    if (editDraf) {
-      Object.assign(activeDraftInfo.draft, editDraf.changes);
-
-      const rincianPerubahan = [];
-      if (editDraf.changes.category) rincianPerubahan.push('• Kategori: **' + editDraf.oldValues.category + '** ➔ **' + editDraf.changes.category + '**');
-      if (editDraf.changes.walletName || editDraf.changes.paymentMethod) {
-        const dompetBaru = editDraf.changes.walletName || (editDraf.changes.paymentMethod === 'nontunai' ? 'Non-tunai' : 'Tunai');
-        rincianPerubahan.push('• Metode: **' + (editDraf.oldValues.walletName || 'Tunai') + '** ➔ **' + dompetBaru + '**');
+    if (untukDraf && rujukan.yakin) {
+      const hasil = rujukan.target.map(d => ({ id: d.draft.id, ...deteksiAksiEditDraf(teks, d.draft) })).filter(h => h.changes);
+      if (hasil.length && rujukan.jenis === 'pilih') return pilihDraf('Ada ' + rujukan.target.length + ' draf yang belum disimpan. Yang mana yang mau diubah?', teks + ' (semua draf)');
+      if (hasil.some(h => h.salahBarang)) {
+        balasAi(riwayat, 'Draf ini berisi beberapa barang. Sebutkan barang mana yang harganya mau diubah, misalnya: **ubah harga ' + rujukan.target[0].draft.items[0].nama + ' jadi 8rb**.');
+        return;
       }
-      if (editDraf.changes.amount) rincianPerubahan.push('• Nominal: **' + rp(editDraf.oldValues.amount) + '** ➔ **' + rp(editDraf.changes.amount) + '**');
-      if (editDraf.changes.title) rincianPerubahan.push('• Judul: **' + editDraf.oldValues.title + '** ➔ **' + editDraf.changes.title + '**');
-      if (editDraf.changes.date) rincianPerubahan.push('• Tanggal: **' + tglIndo(editDraf.oldValues.date) + '** ➔ **' + tglIndo(editDraf.changes.date) + '**');
-
-      const balasTeks = 'Siap! Draf transaksimu sudah kuperbarui:\n' +
-        rincianPerubahan.join('\n') + '\n\n' +
-        'Silakan periksa kartu draf di bawah lalu tekan tombol **➕ Simpan** jika sudah sesuai! ✨';
-
-      riwayat.push({
-        id: uid(),
-        role: 'assistant',
-        text: balasTeks,
-        draftTransactions: [activeDraftInfo.draft],
-        suggestions: ['Buka formulir catat', 'Berapa sisa saldo di semua dompetku?'],
-        ts: Date.now()
-      });
-      simpanRiwayatAiChat(riwayat);
-      renderPesanAiChat();
-      return;
+      if (hasil.length && balasDrafDiubah(riwayat, hasil)) return;
     }
   }
 
   const context = siapkanKonteksAiChat();
+  context.pendingDrafts = drafAktif.slice(0, 10).map(({ draft: t }) => ({ id: t.id, title: t.title, amount: t.amount, type: t.type, category: t.category, wallet: t.walletName, date: t.date, time: t.jam || '' }));
+  const drafBelumPaham = () => balasAi(muatRiwayatAiChat(), 'Aku paham kamu mau mengubah draf **' + rujukan.target[0].draft.title + '**, tapi belum menangkap bagian mana. Belum ada yang diubah.\n\nCoba tulis, misalnya: **ubah harganya jadi 25rb**, **ganti jamnya jadi 7 malam**, atau **pakai DANA**.', ['Buka formulir catat']);
   const geminiKey = muatGeminiKey();
 
   // Hanya gunakan jawaban lokal instan JIKA perangkat sedang offline dan tidak ada kunci Gemini
   if (!navigator.onLine && !geminiKey) {
+    if (untukDraf) return drafBelumPaham();
     const draftTransactions = ekstrakDrafTransaksiDariTeks(teks);
     const actHapus = deteksiAksiHapusTrx(teks);
     const actEdit = deteksiAksiEditTrx(teks);
@@ -14854,6 +15050,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     let draftTransactions = [];
     let deleteActions = [];
     let updateActions = [];
+    let hapusMentah = [], ubahMentah = [];
 
     if (geminiKey) {
       replyText = await tanyaGeminiLangsung(geminiKey, teks, riwayat, context);
@@ -14881,9 +15078,8 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
       };
       const listTrx = ambilBlok('transactions?');
       draftTransactions = listTrx.map(t => drafDariAi(t, teks, listTrx.length === 1)).filter(t => t.amount > 0 && t.title);
-      deleteActions = ambilBlok('delete').map(d => hapusDariAi(d, teks)).filter(Boolean);
-      updateActions = ambilBlok('update').map(u => ubahDariAi(u, teks)).filter(Boolean);
-      if (updateActions.length) draftTransactions = [];
+      hapusMentah = ambilBlok('delete');
+      ubahMentah = ambilBlok('update');
     } else {
       const historyPayload = riwayat.slice(0, -1).slice(-4).map(m => ({ role: m.role, content: m.text }));
       const data = await panggilAsistenAi('financial_chat', {
@@ -14896,12 +15092,36 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
       suggestions = Array.isArray(data?.followUpSuggestions) ? data.followUpSuggestions : [];
       const listTrx = Array.isArray(data?.draftTransactions) ? data.draftTransactions : [];
       draftTransactions = listTrx.map(t => drafDariAi(t, teks, listTrx.length === 1)).filter(t => t.amount > 0 && t.title);
-      deleteActions = (Array.isArray(data?.deleteActions) ? data.deleteActions : []).map(d => hapusDariAi(d, teks)).filter(Boolean);
-      updateActions = (Array.isArray(data?.updateActions) ? data.updateActions : []).map(u => ubahDariAi(u, teks)).filter(Boolean);
+      hapusMentah = Array.isArray(data?.deleteActions) ? data.deleteActions : [];
+      ubahMentah = Array.isArray(data?.updateActions) ? data.updateActions : [];
     }
 
+    // Aksi AI untuk draf yang belum disimpan diterapkan ke draf, bukan ke transaksi tersimpan.
+    const satuDraf = untukDraf && rujukan.jenis === 'draf' && rujukan.target.length === 1 ? rujukan.target[0] : null;
+    const cariDraf = a => drafAktif.find(d => d.draft.id === a.targetId) || (db.transaksi.some(t => t.id === a.targetId) && !rujukan.yakin ? null : satuDraf);
+    if (satuDraf && !ubahMentah.length && !hapusMentah.length && draftTransactions.length === 1) {
+      // AI menulis ulang draf yang sedang diedit: anggap sebagai perubahan agar tidak jadi draf ganda.
+      const t = draftTransactions[0];
+      ubahMentah = [{ targetId: satuDraf.draft.id, newTitle: t.title, newAmount: t.amount, newCategory: t.category, newWalletName: t.walletName, newDate: t.date, newTime: t.jam }];
+    }
+    const ubahDraf = ubahMentah.map(u => { const d = cariDraf(u); return d && ubahDrafDariAi(u, d.draft); }).filter(Boolean);
+    updateActions = ubahMentah.filter(u => !cariDraf(u)).map(u => ubahDariAi(u, teks)).filter(Boolean);
+    const batalDraf = new Set(hapusMentah.map(h => h.targetId).filter(id => drafAktif.some(d => d.draft.id === id)));
+    deleteActions = hapusMentah.filter(h => !batalDraf.has(h.targetId)).map(h => hapusDariAi(h, teks)).filter(Boolean);
+    if (ubahDraf.length || batalDraf.size) {
+      typingEl.remove();
+      riwayat = muatRiwayatAiChat();
+      if (batalDraf.size) {
+        riwayat.forEach(m => { if (m.draftTransactions) m.draftTransactions = m.draftTransactions.filter(t => t.tersimpan || !batalDraf.has(t.id)); });
+        balasAi(riwayat, 'Draf ' + drafAktif.filter(d => batalDraf.has(d.draft.id)).map(d => '**' + d.draft.title + '**').join(', ') + ' telah dibatalkan. Transaksi yang sudah tersimpan tidak berubah.');
+      }
+      if (ubahDraf.length) balasDrafDiubah(riwayat, ubahDraf);
+      return;
+    }
+    if (updateActions.length) draftTransactions = [];
+
     // Prioritaskan aksi Edit transaksi jika instruksi merujuk pada transaksi yang sudah ada di catatan
-    const actEditPrioritas = deteksiAksiEditTrx(teks);
+    const actEditPrioritas = untukDraf ? null : deteksiAksiEditTrx(teks);
     if (actEditPrioritas && !updateActions.length) {
       updateActions.push(actEditPrioritas);
       draftTransactions = []; // Bersihkan draf agar tidak tercatat ganda / salah draf
@@ -14912,7 +15132,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     }
 
     // Prioritaskan aksi Hapus transaksi jika instruksi merujuk penghapusan transaksi yang ada
-    const actHapusPrioritas = deteksiAksiHapusTrx(teks);
+    const actHapusPrioritas = drafAktif.length && rujukan.jenis !== 'tersimpan' ? null : deteksiAksiHapusTrx(teks);
     if (actHapusPrioritas && !deleteActions.length && !updateActions.length) {
       deleteActions.push(actHapusPrioritas);
       draftTransactions = [];
@@ -14951,6 +15171,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
     renderPesanAiChat();
   } catch (error) {
     typingEl.remove();
+    if (untukDraf) return drafBelumPaham();
     const fallbackLokal = jawabFinansialLokal(teks, context);
     // Jawaban lokal sudah mengurus draf; tanpa ini "30 hari" di pertanyaan bisa jadi draf transaksi.
     const draftsDarurat = fallbackLokal ? [] : ekstrakDrafTransaksiDariTeks(teks);
@@ -15922,8 +16143,17 @@ window.addEventListener('keydown', e => {
 // Efek lensa: latar di tepi kaca ikut melengkung. Hanya mesin Chromium yang mendukung
 // filter SVG di backdrop-filter; browser lain tetap memakai kaca bening biasa.
 (() => {
-  if (!/Chrome\//.test(navigator.userAgent) || !window.ResizeObserver) return;
   const akar = document.documentElement, NS = 'http://www.w3.org/2000/svg';
+  const sasaran = [...document.querySelectorAll('nav.bottom, .card, .stat, #fabAiChat')];
+  const lepas = el => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(p => el.style.removeProperty(p));
+  let pasang = lepas, gulir = 0;
+  // HP: efek kaca dihitung ulang tiap frame saat digulir, jadi dihentikan dulu sampai layar diam.
+  if (matchMedia('(hover:none) and (pointer:coarse)').matches) document.addEventListener('scroll', () => {
+    if (!gulir) sasaran.forEach(el => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(p => el.style.setProperty(p, 'none', 'important')));
+    clearTimeout(gulir);
+    gulir = setTimeout(() => { gulir = 0; sasaran.forEach(el => pasang(el)); }, 180);
+  }, { passive: true, capture: true });
+  if (!/Chrome\//.test(navigator.userAgent) || !window.ResizeObserver) return;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('aria-hidden', 'true');
   svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
@@ -15957,20 +16187,20 @@ window.addEventListener('keydown', e => {
     return id;
   }
 
-  const sasaran = [...document.querySelectorAll('nav.bottom, .card, .stat, #fabAiChat')];
-  function pasang(el) {
+  pasang = el => {
+    if (gulir) return;
     // Navbar selalu berlensa; kartu hanya di gaya Glass dengan efek menyala.
     const aktif = el.matches('nav.bottom') || (akar.dataset.gaya === 'glass' && akar.dataset.efek !== 'tanpa');
     const w = el.offsetWidth, h = el.offsetHeight;
     if (!aktif || !w || !h) {
       el.classList.remove('lensa');
-      el.style.removeProperty('backdrop-filter');
+      lepas(el);
       return;
     }
     const r = Math.round(Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2));
     el.classList.add('lensa');
     el.style.setProperty('backdrop-filter', 'url(#' + filterUntuk(w, h, r) + ') blur(1px) saturate(1.6)', 'important');
-  }
+  };
   const ukuran = new ResizeObserver(daftar => daftar.forEach(d => pasang(d.target)));
   sasaran.forEach(el => ukuran.observe(el, { box: 'border-box' }));
   new MutationObserver(() => sasaran.forEach(pasang)).observe(akar, { attributes: true, attributeFilter: ['data-gaya', 'data-efek'] });
