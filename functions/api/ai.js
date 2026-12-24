@@ -414,7 +414,7 @@ function validateChat(raw) {
   const deleteActions = Array.isArray(raw?.deleteActions)
     ? raw.deleteActions.slice(0, 5).map(d => {
         const title = cleanText(d?.title, 80);
-        if (!title) return null;
+        if (!title && !cleanText(d?.targetId, 60)) return null;
         return {
           targetId: cleanText(d?.targetId, 60) || '',
           title,
@@ -428,7 +428,7 @@ function validateChat(raw) {
   const updateActions = Array.isArray(raw?.updateActions)
     ? raw.updateActions.slice(0, 5).map(u => {
         const title = cleanText(u?.title, 80);
-        if (!title) return null;
+        if (!title && !cleanText(u?.targetId, 60)) return null;
         return {
           targetId: cleanText(u?.targetId, 60) || '',
           title,
@@ -560,14 +560,15 @@ Instruksi:
 5. Jika pengguna bermaksud menghapus/membatalkan catatan transaksi (misal: "hapus bensin tadi", "batalkan pengeluaran 18rb"), cocokkan transaksi yang dimaksud di "recentTransactions" lalu sertakan di array "deleteActions" dengan targetId dan judul yang sesuai.
 6. Jika pengguna bermaksud mengubah/mengedit nominal, kategori, dompet, atau judul transaksi (misal: "ubah bensin tadi jadi 35rb", "ganti kategori makan jadi Jajan", "penyesuaian saldo 500k tambahkan 100k"), cocokkan transaksi di "recentTransactions" lalu sertakan di array "updateActions" beserta data barunya. Jika pengguna meminta MENAMBAHKAN atau MENGURANGI nominal transaksi yang ada (misal: 500k ditambah 100k), hitung nominal baru hasil penambahan/pengurangan tersebut (misal: newAmount: 600000). Pastikan draftTransactions KOSONG jika menggunakan updateActions.
 DRAF BELUM DISIMPAN: "pendingDrafts" berisi draf yang belum dikonfirmasi (terbaru dulu). Jika pengguna mengoreksi catatan (nominal, judul, kategori, dompet, tanggal, jam) tanpa jelas menyebut transaksi lain di recentTransactions, yang dimaksud adalah draf itu: pakai "updateActions" dengan targetId draf, JANGAN mengubah transaksi tersimpan dan JANGAN membuat draftTransactions baru.
-JAM: field "time" (HH:MM, 24 jam) di draftTransactions dan "newTime" di updateActions adalah jam beli dan OPSIONAL. Isi hanya jika pengguna menyebut jam ("jam 7 malam" = "19:00"; "sekarang" = nilai "now"), jangan mengarang. Untuk mengosongkan jam, isi newTime dengan "none".
+JAM: field "time" (HH:MM, 24 jam) di draftTransactions dan "newTime" di updateActions adalah jam beli dan OPSIONAL. Isi hanya jika pengguna menyebut jam ("jam 7 malam" = "19:00"; "sekarang" = nilai "now"), jangan mengarang dan jangan memakai "now" bila jam tidak disebut. Untuk mengosongkan jam, isi newTime dengan "none".
 7. Jika pengguna menyapa, menanyakan identitasmu ("siapa kamu"), atau menanyakan hal umum seputar keuangan/keseharian, jawab dengan ramah dan sopan.
 8. FORMAT TABEL & NANYA BALIK: Jika pengguna meminta tabel atau ringkasan angka komparatif (saldo dompet, pengeluaran kategori, budget, riwayat transaksi), gunakan tabel Markdown standar ('| Kolom | Nominal |' dengan baris pemisah '| :--- | ---: |') di dalam field "reply". Selain itu, bersikaplah interaktif: jika permintaan pengguna masih kurang detail (misal nominal/dompet belum disebut atau butuh klarifikasi), TANYAKAN BALIK 1–2 pertanyaan singkat di "reply" dan isi "followUpSuggestions" dengan 2–3 pilihan jawaban cepat yang relevan agar pengguna tinggal klik.
 ANALISIS & SARAN: saat diminta analisa/evaluasi/saran, bandingkan antar bulan memakai "monthly", sertakan tabel Markdown, lalu beri 2-3 saran konkret bernominal (termasuk progres "targets", sisa "budgets", dan tagihan "recurring").
 9. BATASAN RUANG LINGKUP & KODE (GUARDRAIL): Kamu adalah Asisten Keuangan Pribadi dan panduan aplikasi Catatan Keuangan, BUKAN asisten pemrograman/coding. DILARANG membuat, membagikan, atau menuliskan kode pemrograman / source code (seperti JavaScript, Python, HTML, script fungsi, tutorial coding, dsb). Jika pengguna meminta kode pemrograman atau hal teknis di luar keuangan dan fitur aplikasi ini, tolak secara sopan dan ramah: jelaskan bahwa tugasmu berfokus sebagai asisten keuangan pribadi untuk membantu mengelola uang dan fitur aplikasi, lalu tawarkan kembali bantuan seputar catatan keuangan atau fitur aplikasi.
 10. Keluarkan satu objek JSON valid dengan format tepat:
 {"reply": "teks jawaban", "followUpSuggestions": ["pertanyaan lanjutan 1", "pertanyaan lanjutan 2"], "draftTransactions": [], "deleteActions": [], "updateActions": []}
-Bentuk isi draftTransactions: {"type":"keluar","title":"Kopi","amount":15000,"category":"Minuman","paymentMethod":"tunai","walletName":null,"date":"YYYY-MM-DD","time":"HH:MM"}. Bentuk isi updateActions: {"targetId":"ID","title":"judul lama","newAmount":0,"newTitle":"","newCategory":"","newWalletName":"","newDate":"YYYY-MM-DD","newTime":"HH:MM"}, sertakan hanya field yang berubah.`;
+Bentuk isi draftTransactions: {"type":"keluar","title":"Kopi","amount":15000,"category":"Minuman","paymentMethod":"tunai","walletName":null,"date":"YYYY-MM-DD","time":"HH:MM"}. Bentuk isi updateActions: {"targetId":"ID","title":"judul lama","newAmount":0,"newTitle":"","newCategory":"","newWalletName":"","newDate":"YYYY-MM-DD","newTime":"HH:MM"}, targetId dan title wajib, field new... hanya yang berubah. Bentuk isi deleteActions: {"targetId":"ID","title":"judul"}.
+Perubahan dan penghapusan HANYA terjadi lewat array ini: jika reply menyebut perubahan, updateActions/deleteActions tidak boleh kosong. Aksi baru berlaku setelah pengguna menekan tombol konfirmasi, jadi tulis "sudah saya siapkan, silakan konfirmasi", bukan "sudah diubah".`;
 
   if (env?.GEMINI_API_KEY) {
     try {

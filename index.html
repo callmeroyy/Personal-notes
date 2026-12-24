@@ -14798,6 +14798,9 @@ function balasAi(riwayat, text, suggestions = []) {
   renderPesanAiChat();
 }
 
+// AI kadang mengarang jam; pakai jamnya hanya bila pengguna memang menyebut waktu.
+const sebutJam = teks => /\b(?:jam|pukul|pkl|waktu)(?:nya)?\b(?!\s+(?:tangan|dinding|weker))|\bsekarang\b|\b\d{1,2}[.:]\d{2}\b(?!\d)/i.test(teks);
+
 function drafDariAi(t, teks, tunggal) {
   // Nama dompet di teks hanya menimpa jawaban AI bila draf cuma satu (agar draf lain tidak ikut berubah).
   const matchedW = tunggal ? teks.match(/\b(dana|gopay|ovo|shopeepay|linkaja|spay|bca|mandiri|bri|bni|cimb|jago|seabank|jenius)\b/i) : null;
@@ -14818,7 +14821,7 @@ function drafDariAi(t, teks, tunggal) {
     walletId: wId,
     walletName: isNonTunai ? (wName || (wId ? namaDompet(wId) : 'Non-tunai')) : 'Tunai',
     date: /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : hariIni(),
-    jam: jamValid(t.time) || ekstrakJam(teks).jam,
+    jam: (sebutJam(teks) && jamValid(t.time)) || ekstrakJam(teks).jam,
     items: Array.isArray(t.items) && t.items.length ? t.items : [{ nama: title, qty: 1, satuan: '', harga: amount, hargaTotal: amount }],
     isCart: Boolean(t.isCart || (Array.isArray(t.items) && t.items.length > 1)),
     tersimpan: false
@@ -15095,6 +15098,7 @@ async function kirimPesanAiChat(pertanyaanKustom = null) {
       hapusMentah = Array.isArray(data?.deleteActions) ? data.deleteActions : [];
       ubahMentah = Array.isArray(data?.updateActions) ? data.updateActions : [];
     }
+    if (!sebutJam(teks)) ubahMentah = ubahMentah.map(u => ({ ...u, newTime: '' }));
 
     // Aksi AI untuk draf yang belum disimpan diterapkan ke draf, bukan ke transaksi tersimpan.
     const satuDraf = untukDraf && rujukan.jenis === 'draf' && rujukan.target.length === 1 ? rujukan.target[0] : null;

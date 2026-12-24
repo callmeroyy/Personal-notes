@@ -1318,7 +1318,8 @@ siapkanChat([nasi]); h = await kirim('hapus bensin');
 assert.equal(h.draf.length, 1); assert.equal(h.akhir.deleteActions[0].targetId, 'lama');
 siapkanChat([nasi]); h = await kirim('hapus parkir kemarin'); assert.equal(h.draf.length, 1, 'Nama tak dikenal tidak membatalkan draf');
 // Catat baru saat ada draf tidak menimpa draf lama
-siapkanChat([nasi]); h = await kirim('beli pulsa 10rb pakai dana', { reply: 'ok', draftTransactions: [{ type: 'keluar', title: 'Pulsa', amount: 10000, walletName: 'DANA', time: '09:05' }] });
+siapkanChat([nasi]); h = await kirim('beli pulsa 10rb pakai dana', { reply: 'ok', draftTransactions: [{ type: 'keluar', title: 'Pulsa', amount: 10000, time: '20:05' }] }); assert.equal(h.draf[0].jam, '', 'Jam karangan AI diabaikan');
+siapkanChat([nasi]); h = await kirim('beli pulsa 10rb pakai dana jam 9 lewat 5', { reply: 'ok', draftTransactions: [{ type: 'keluar', title: 'Pulsa', amount: 10000, walletName: 'DANA', time: '09:05' }] });
 assert.deepEqual(h.draf.map(d => d.title), ['Pulsa', 'Nasi goreng']); assert.equal(h.draf[1].walletName, 'Tunai'); assert.equal(h.draf[0].jam, '09:05');
 // Beberapa draf: nama, urutan, semua, dan tanya balik
 siapkanChat([nasi, teh]); h = await kirim('ubah es teh jadi 7rb'); assert.deepEqual(h.draf.map(d => d.amount), [15000, 7000]);
@@ -1333,7 +1334,7 @@ siapkanChat([{ title: 'Belanja', amount: 20000, isCart: true, items: [{ nama: 'R
 h = await kirim('ubah harga roti jadi 10rb'); assert.equal(h.draf[0].amount, 22000); assert.equal(h.draf[0].items[0].hargaTotal, 10000);
 h = await kirim('ubah jadi 50rb'); assert.equal(h.draf[0].amount, 22000); assert.match(h.akhir.text, /barang mana/);
 // Kalimat yang tidak dikenali lokal: AI tahu soal draf dan hasilnya masuk ke draf
-siapkanChat([nasi]); h = await kirim('nasinya kemahalan, benerin ya', { reply: 'ok', updateActions: [{ targetId: 'd00', title: 'Nasi goreng', newAmount: 13000, newTime: '12:15' }] });
+siapkanChat([nasi]); h = await kirim('nasinya kemahalan, benerin ya sama jam makan siangnya', { reply: 'ok', updateActions: [{ targetId: 'd00', title: 'Nasi goreng', newAmount: 13000, newTime: '12:15' }] });
 assert.equal(h.ai.financialContext.pendingDrafts[0].id, 'd00'); assert.deepEqual([h.draf[0].amount, h.draf[0].jam], [13000, '12:15']); tetap(h, 'AI update draf');
 siapkanChat([nasi]); h = await kirim('tolong dibenerin dong', { reply: 'ok', updateActions: [{ targetId: 'lama', title: 'Bensin', newAmount: 1000 }] }); tetap(h, 'AI salah sasaran');
 siapkanChat([nasi]); h = await kirim('tolong dibenerin dong', { reply: 'ok', draftTransactions: [{ title: 'Nasi goreng', amount: 11000 }] }); assert.deepEqual(h.draf.map(d => d.amount), [11000], 'Tidak boleh jadi draf ganda');

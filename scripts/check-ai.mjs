@@ -121,7 +121,7 @@ globalThis.fetch = async (_url, options) => {
   return new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:JSON.stringify({
     reply:'ok',
     draftTransactions:[{ type:'keluar', title:'Kopi', amount:15000, time:'19:30' }, { type:'keluar', title:'Teh', amount:5000, time:'25:99' }],
-    updateActions:[{ targetId:'draf-1', title:'Kopi', newTime:'08:15' }, { targetId:'draf-1', title:'Kopi', newTime:'none' }, { targetId:'draf-1', title:'Kopi', newTime:'sore' }]
+    updateActions:[{ targetId:'draf-1', newTime:'08:15' }, { targetId:'draf-1', title:'Kopi', newTime:'none' }, { targetId:'draf-1', title:'Kopi', newTime:'sore' }]
   }) }] } }] }));
 };
 response = await call({ task:'financial_chat', payload:{ message:'ubah jamnya', financialContext:{ now:'20:05', pendingDrafts:[{ id:'draf-1', title:'Kopi', amount:15000, time:'19:30' }] } } }, { GEMINI_API_KEY:'x' });
