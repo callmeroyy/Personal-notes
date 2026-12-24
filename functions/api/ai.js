@@ -308,28 +308,39 @@ function validateInsights(raw, context) {
 async function callGeminiApi(apiKey, systemInstruction, userPrompt) {
   const model = 'gemini-3.5-flash-lite';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        { role: 'user', parts: [{ text: systemInstruction + '\n\n' + userPrompt }] }
-      ],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 4096,
-        responseMimeType: 'application/json'
+  let galat;
+  // Percobaan kedua tanpa mode JSON: menutup gangguan sesaat maupun penolakan mode JSON.
+  for (const modeJson of [true, false]) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            { role: 'user', parts: [{ text: systemInstruction + '\n\n' + userPrompt }] }
+          ],
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 4096,
+            ...(modeJson && { responseMimeType: 'application/json' })
+          }
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || ('Gemini HTTP ' + res.status));
       }
-    })
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error?.message || ('Gemini HTTP ' + res.status));
+      const data = await res.json();
+      const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      if (!text) throw new Error('Respons Gemini kosong (' + (data.candidates?.[0]?.finishReason || 'tanpa kandidat') + ').');
+      return text.trim();
+    } catch (error) {
+      galat = error;
+      console.warn('Percobaan Gemini gagal', cleanText(error?.message || error, 200));
+      if (modeJson) await new Promise(resolve => setTimeout(resolve, 600));
+    }
   }
-  const data = await res.json();
-  const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  if (!text) throw new Error('Respons Gemini kosong.');
-  return text.trim();
+  throw galat;
 }
 
 async function runParse(env, payload) {

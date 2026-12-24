@@ -103,6 +103,17 @@ assert.match(result.reply, /Rp900\.000/);
 assert.match(result.reply, /\n\| Kategori \| Nominal \|\n\| :--- \| ---: \|/, 'Tabel Markdown di reply /api/ai harus mempertahankan baris baru');
 assert.equal(result.followUpSuggestions.length, 2);
 
+// Gemini gagal sekali lalu berhasil: chat tidak boleh 502.
+const fetchAsli = globalThis.fetch;
+let panggilanGemini = 0;
+globalThis.fetch = async () => ++panggilanGemini === 1
+  ? new Response('{"error":{"message":"sibuk"}}', { status:503 })
+  : new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:'{"reply":"ok","followUpSuggestions":[]}' }] } }] }));
+response = await call({ task:'financial_chat', payload:{ message:'halo' } }, { GEMINI_API_KEY:'x' });
+globalThis.fetch = fetchAsli;
+assert.equal(response.status,200);
+assert.equal(panggilanGemini,2);
+
 response = await call({ task:'unknown', payload:{} }, parseEnv);
 assert.equal(response.status,400);
 
