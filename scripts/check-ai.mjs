@@ -176,7 +176,7 @@ uji = await denganFetch(() => geminiJson(strukDasar), { GEMINI_API_KEY:'g' }, ba
 assert.deepEqual([uji.status, uji.log.length], [400, 0]);
 // Deteksi barang: angka dan kotak dari model dibersihkan, harga label dibedakan dari perkiraan.
 const fotoBarang = { task:'detect_items', payload:{ image:fotoUji } };
-uji = await denganFetch(() => geminiJson({ items:[{ name:'Indomie Goreng', qty:3, unit:'Bungkus', price:'3.500', priceFromLabel:true, box_2d:[100, 200, 600, 1200] }, { name:'Apel', qty:-2, price:0, priceFromLabel:true, box_2d:[5, 5, 5] }, { name:'' }] }), { GEMINI_API_KEY:'g' }, fotoBarang);
+uji = await denganFetch(() => geminiJson({ items:[{ name:'Indomie Goreng', qty:3, unit:'Bungkus', price:'3.500', priceFromLabel:true, box_2d:[[100, 200, 600, 1200]] }, { name:'Apel', qty:-2, price:0, priceFromLabel:true, box_2d:[5, 5, 5] }, { name:'' }] }), { GEMINI_API_KEY:'g' }, fotoBarang);
 assert.deepEqual(uji.data.items, [{ name:'Indomie Goreng', qty:3, unit:'bungkus', price:3500, priceFromLabel:true, box:[.2, .1, .8, .5] }, { name:'Apel', qty:1, unit:'', price:0, priceFromLabel:false, box:null }]);
 uji = await denganFetch(() => geminiJson({ items:[] }), { GEMINI_API_KEY:'g' }, fotoBarang);
 assert.deepEqual([uji.status, uji.data.items], [200, []]);
