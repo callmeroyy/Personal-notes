@@ -3694,6 +3694,38 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   #fabAiChat.lensa.lensa{border:0 !important}
   html#financeApp[data-ui="ruang"][data-gaya="glass"] button.ui-help{border-color:transparent !important;background:var(--ui-soft) !important}
   html#financeApp[data-ui="ruang"][data-gaya="glass"] .ai-entry-button small{color:var(--ui-on-cta) !important}
+  /* ===== ANIMASI SCAN STRUK: hanya transform/opacity supaya ringan di HP ===== */
+  .scan-panggung{position:relative;overflow:hidden;border-radius:14px}
+  .scan-panggung.memindai{background:#0b1620}
+  .scan-panggung.memindai img{max-height:380px !important;filter:brightness(.72) saturate(.8)}
+  .scan-fx{position:absolute;inset:0;pointer-events:none;--scan:#38e8ff;transition:opacity .35s}
+  .scan-fx::before{content:"";position:absolute;inset:0;opacity:.22;background:linear-gradient(var(--scan) 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,var(--scan) 1px,transparent 1px) 0 0/22px 100%;animation:scan-kisi 1.6s ease-in-out infinite alternate}
+  .scan-laser{position:absolute;inset:0;border-bottom:2px solid var(--scan);background:linear-gradient(transparent 62%,rgb(56 232 255 / .42));box-shadow:0 0 18px 1px var(--scan);animation:scan-laser 1.9s cubic-bezier(.45,.05,.4,1) infinite}
+  .scan-fx i{position:absolute;width:26px;height:26px;border:3px solid var(--scan);animation:scan-sudut 1.1s ease-in-out infinite alternate}
+  .scan-fx i:nth-of-type(1){top:10px;left:10px;border-right:0;border-bottom:0;border-radius:9px 0 0 0;--g:-4px,-4px}
+  .scan-fx i:nth-of-type(2){top:10px;right:10px;border-left:0;border-bottom:0;border-radius:0 9px 0 0;--g:4px,-4px}
+  .scan-fx i:nth-of-type(3){bottom:10px;left:10px;border-right:0;border-top:0;border-radius:0 0 0 9px;--g:-4px,4px}
+  .scan-fx i:nth-of-type(4){bottom:10px;right:10px;border-left:0;border-top:0;border-radius:0 0 9px 0;--g:4px,4px}
+  .scan-fx u{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:9px;border-radius:4px;background:var(--scan);opacity:0;transform-origin:left;animation:scan-temu 1.9s ease-out infinite;animation-delay:var(--d)}
+  .scan-label{position:absolute;left:50%;bottom:20px;translate:-50% 0;max-width:86%;padding:8px 15px;border-radius:99px;background:#081420e0;color:#e9fdff;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid rgb(56 232 255 / .5);animation:scan-muncul .3s ease-out both}
+  .scan-fx.beres{--scan:#3ee08f}
+  .scan-fx.beres :is(.scan-laser,u){display:none}
+  .scan-fx.beres .scan-label{border-color:#3ee08f;animation:scan-jadi .45s cubic-bezier(.2,1.6,.4,1) both}
+  .scan-fx.pergi{opacity:0}
+  #scanDraftList.muncul .itemrow,#eScanList.muncul .scan-pick{animation:scan-muncul .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(min(var(--i,0),9)*70ms)}
+  #scanDraftTotal.cocok{color:var(--ok);font-weight:700}
+  @keyframes scan-laser{0%{transform:translateY(-100%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateY(0);opacity:0}}
+  @keyframes scan-kisi{to{opacity:.08}}
+  @keyframes scan-sudut{to{transform:translate(var(--g))}}
+  @keyframes scan-temu{0%{opacity:0;transform:scaleX(0)}25%{opacity:.55;transform:scaleX(1)}70%,100%{opacity:0;transform:scaleX(1)}}
+  @keyframes scan-muncul{from{opacity:0;transform:translateY(14px)}}
+  @keyframes scan-jadi{from{opacity:0;transform:scale(.6)}}
+  html[data-gerak="mati"] :is(.scan-fx,.scan-fx *,.muncul>*),html[data-gerak="mati"] .scan-fx::before{animation:none !important}
+  html[data-gerak="mati"] .scan-laser{display:none}
+  @media (prefers-reduced-motion:reduce){
+    .scan-fx,.scan-fx *,.scan-fx::before,.muncul>*{animation:none !important}
+    .scan-laser{display:none}
+  }
   /* HP: hiasan dibuat diam, supaya layar tidak digambar ulang terus saat digulir */
   @media (hover:none) and (pointer:coarse){
     html#financeApp :is(#styleAmbient .ambient-mark,#heroScene *,.style-signature svg,#ruangHeroArt *,.pixel-mob,.spider-mask),
@@ -4011,7 +4043,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
       <input type="file" id="fileScan" accept="image/*" capture="environment" style="display:none">
       <input type="file" id="fileScanGaleri" accept="image/*" style="display:none">
       <p class="muted" id="statusScan" role="status" aria-live="polite" style="margin:0 0 8px"></p>
-      <div id="scanPreviewWrap" style="display:none;margin:0 0 10px">
+      <div id="scanPreviewWrap" class="scan-panggung" style="display:none;margin:0 0 10px">
         <img id="scanPreview" alt="Gambar struk yang dipilih" style="display:block;width:100%;max-height:240px;object-fit:contain;border:1px solid var(--line);border-radius:8px">
       </div>
       <details id="scanReview" style="display:none;margin:0 0 10px">
@@ -4020,6 +4052,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
       </details>
       <div id="scanDraft" class="keranjang" hidden>
         <strong>Periksa hasil scan</strong>
+        <p class="muted" id="scanDraftInfo" hidden></p>
         <div id="scanDraftList"></div>
         <p class="muted" id="scanDraftTotal" role="status"></p>
         <button type="button" id="btnPakaiScan">Gunakan hasil scan</button>
@@ -4625,7 +4658,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
   <p class="muted" id="eCashPreview" aria-live="polite"></p>
   <div class="field-wrap" id="eFotoWrap">
     <span class="field-label">Foto struk (opsional)</span>
-    <img id="eFotoPreview" alt="Pratinjau foto struk" style="display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:8px 0">
+    <div class="scan-panggung" id="eFotoPanggung"><img id="eFotoPreview" alt="Pratinjau foto struk" style="display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:8px 0"></div>
     <p class="muted" id="eFotoStatus">Belum ada foto struk.</p>
     <div class="aksi" id="eFotoActions">
       <button type="button" class="ghost kecil" id="btnEFotoGaleri">🖼️ Galeri</button>
@@ -4634,7 +4667,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     </div>
     <input type="file" id="eFotoGaleri" accept="image/*" hidden>
     <input type="file" id="eFotoKamera" accept="image/*" capture="environment" hidden>
-    <button type="button" class="ghost" id="btnEScan" style="display:none">Baca isi foto struk (opsional)</button>
+    <button type="button" class="ghost" id="btnEScan" style="display:none">&#x2728; Baca isi foto struk dengan AI (opsional)</button>
     <div id="eScanDraft" style="display:none"><p class="muted" id="eScanStatus" role="status" aria-live="polite"></p><div id="eScanChoices"><button type="button" class="ghost kecil" id="btnEScanPilihSemua">Pilih semua</button><button type="button" class="ghost kecil" id="btnEScanKosongkan">Kosongkan pilihan</button></div><p class="muted" id="eScanCount" aria-live="polite"></p><div id="eScanList"></div><button type="button" id="btnEScanTambah">Tambahkan barang terpilih</button></div>
   </div>
   <p class="muted" id="eTotal" aria-live="polite"></p>
@@ -4812,10 +4845,13 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
 
 <dialog id="dlgAiConsent" class="ai-dialog" aria-labelledby="aiConsentTitle">
   <h2 id="aiConsentTitle"><span class="ai-spark" aria-hidden="true">&#x2728;</span>Aktifkan Asisten AI?</h2>
-  <p class="muted">AI berjalan melalui Cloudflare hanya saat kamu memintanya.</p>
+  <p class="muted">AI hanya berjalan saat kamu memintanya, melalui Cloudflare dan layanan AI yang dipilih pengelola aplikasi (misalnya Google Gemini, OpenRouter, atau DeepSeek).</p>
   <ul class="ai-consent-list">
     <li>Smart Input mengirim kalimat yang kamu ketik, kategori, dan nama dompet agar hasil bisa dicocokkan. Jika kamu memakai mikrofon, rekaman suara dikirim ke Cloudflare AI untuk diubah menjadi teks.</li>
-    <li>Insight mengirim angka ringkasan, kategori, dan tanggal—bukan foto struk, token Drive, atau file backup.</li>
+    <li>Tanya AI mengirim pertanyaanmu, saldo dompet, anggaran, target, dan daftar transaksi terbaru.</li>
+    <li>Insight mengirim angka ringkasan, kategori, dan tanggal.</li>
+    <li>Scan struk mengirim foto struk yang kamu pilih untuk dibaca. Aplikasi ini tidak menyimpan fotonya di server. Pilih Belum sekarang jika ingin struk dibaca di perangkat saja.</li>
+    <li>Token Drive dan file backup tidak pernah dikirim.</li>
     <li>Hasil selalu berupa saran dan tidak pernah tersimpan otomatis.</li>
   </ul>
   <p class="ai-privacy-note">Jangan masukkan PIN, kata sandi, nomor kartu, atau informasi akun bank. Persetujuan disimpan hanya di browser ini dan dapat dihapus bersama data situs.</p>
@@ -6478,6 +6514,7 @@ function tampilkanScanEdit(hasil) {
   daftar.replaceChildren();
   editScanItems.forEach((item, i) => {
     const label = el('label', 'row scan-pick');
+    label.style.setProperty('--i', i);
     const cek = el('input'); cek.type = 'checkbox'; cek.checked = false;
     cek.value = String(i);
     cek.onchange = perbaruiPilihanScanEdit;
@@ -6496,19 +6533,31 @@ function tampilkanScanEdit(hasil) {
 $('btnEScan').onclick = async () => {
   if (!editFoto || editMemproses) return;
   const generasi = editGenerasi;
-  let worker;
+  let worker, sukses = '';
   sibukEdit(true);
+  const akhiriAnimasi = mulaiAnimasiScan($('eFotoPanggung'));
+  $('eFotoPanggung').scrollIntoView({ block: 'center', behavior: 'smooth' });
   $('eScanDraft').style.display = '';
-  $('eScanStatus').textContent = 'Membaca foto struk...';
+  $('eScanStatus').textContent = 'AI sedang membaca foto struk...';
   editScanItems = [];
   $('eScanChoices').style.display = 'none';
   $('eScanCount').textContent = '';
   $('eScanList').replaceChildren();
   $('btnEScanTambah').disabled = true;
   try {
-    await muatTesseract();
     const gambar = editFotoFile || await (await fetch(editFoto)).blob();
     const { asli, olah } = await siapkanGambarScan(gambar);
+    const ai = await bacaStrukAi(asli);
+    if (generasi !== editGenerasi || !$('dlgEdit').open) return;
+    if (ai) {
+      tampilkanScanEdit(ai);
+      munculkanDaftar($('eScanList'));
+      if (ai.bukanStruk) $('eScanStatus').textContent = 'Foto ini sepertinya bukan struk. Foto tetap bisa disimpan.';
+      else sukses = '✓ ' + editScanItems.length + ' barang terbaca';
+      return;
+    }
+    $('eScanStatus').textContent = 'Membaca di perangkat tanpa AI...';
+    await muatTesseract();
     worker = await Tesseract.createWorker(['ind', 'eng'], 1);
     await worker.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' });
     let hasil = bacaStruk((await worker.recognize(olah, { rotateAuto: true })).data.text || '');
@@ -6522,6 +6571,7 @@ $('btnEScan').onclick = async () => {
     if (generasi === editGenerasi && $('dlgEdit').open)
       $('eScanStatus').textContent = 'Gagal membaca foto. Kamu tetap bisa menyimpan fotonya dan mengisi barang secara manual. Scan memerlukan internet untuk memuat pembaca teks.';
   } finally {
+    akhiriAnimasi(sukses);
     if (worker) await worker.terminate().catch(() => {});
     if (generasi === editGenerasi) {
       sibukEdit(false);
@@ -7740,8 +7790,10 @@ $('btnSimpan').onclick = () => {
 // ===== SCAN STRUK =====
 let scanDraftItems = [];
 let scanDraftTotal = 0;
+let scanDraftInfo = null;
 function hapusDraftScan() {
   scanDraftItems = [];
+  scanDraftInfo = null;
   scanDraftTotal = 0;
   $('scanDraft').hidden = true;
   $('scanDraftList').replaceChildren();
@@ -7798,18 +7850,23 @@ function barangDariStruk(baris) {
 function perbaruiTotalDraftScan() {
   const jumlahDraft = scanDraftItems.reduce((n, i) => n + (angkaUang(i.hargaTotal) || 0), 0);
   $('btnPakaiScan').disabled = !scanDraftItems.length;
+  $('scanDraftTotal').classList.toggle('cocok', !!scanDraftTotal && jumlahDraft === scanDraftTotal);
   if (!scanDraftItems.length) {
     $('scanDraftTotal').textContent = 'Semua barang hasil scan sudah dihapus. Scan ulang atau batalkan.';
     return;
   }
   $('scanDraftTotal').textContent = 'Jumlah barang: ' + rp(jumlahDraft) +
     (scanDraftTotal ? ' · Total di struk: ' + rp(scanDraftTotal) +
-      (jumlahDraft !== scanDraftTotal ? ' · Ada selisih, periksa diskon/ongkir atau angka yang terbaca.' : ' · Cocok.') :
+      (jumlahDraft !== scanDraftTotal ? ' · Ada selisih, periksa diskon/ongkir atau angka yang terbaca.' : ' · ✅ Cocok.') :
       ' · Total struk belum terbaca, periksa satu per satu.');
 }
 
-function tampilkanDraftScan(barang, total) {
+function tampilkanDraftScan(barang, total, info = null) {
   hapusDraftScan();
+  scanDraftInfo = info && typeof info === 'object' ? { toko:String(info.toko || '').slice(0, 60), tanggal:/^\d{4}-\d{2}-\d{2}$/.test(info.tanggal || '') ? info.tanggal : '', jam:jamValid(info.jam), kategori:String(info.kategori || ''), catatan:String(info.catatan || '') } : null;
+  const ringkas = scanDraftInfo ? [scanDraftInfo.toko && '🏪 ' + scanDraftInfo.toko, scanDraftInfo.tanggal && '📅 ' + tglIndo(scanDraftInfo.tanggal), scanDraftInfo.jam && '🕒 ' + scanDraftInfo.jam, scanDraftInfo.kategori && '📂 ' + scanDraftInfo.kategori].filter(Boolean).join(' · ') : '';
+  $('scanDraftInfo').textContent = [ringkas, scanDraftInfo?.catatan].filter(Boolean).join(' — ');
+  $('scanDraftInfo').hidden = !$('scanDraftInfo').textContent;
   scanDraftItems = barang.map(i => ({ ...i }));
   scanDraftTotal = total || 0;
   const box = $('scanDraftList');
@@ -7818,8 +7875,9 @@ function tampilkanDraftScan(barang, total) {
     label.append(el('span', 'field-label', teks), input);
     return label;
   };
-  scanDraftItems.forEach(item => {
+  scanDraftItems.forEach((item, urutan) => {
     const row = el('div', 'itemrow');
+    row.style.setProperty('--i', urutan);
     const nama = el('input'); nama.type = 'text'; nama.value = item.nama;
     nama.maxLength = 80; nama.oninput = () => { item.nama = nama.value; };
     const namaWrap = bidang('Nama barang', nama);
@@ -7888,11 +7946,93 @@ $('btnPakaiScan').onclick = () => {
   keranjang = [...keranjang, ...tambahan];
   try { simpanKrj(); }
   catch (_) { keranjang = sebelumnya; $('statusScan').textContent = 'Penyimpanan perangkat penuh. Barang hasil scan belum dimasukkan.'; return; }
+  const terisi = isiFormDariStruk(scanDraftInfo);
   hapusDraftScan();
-  $('statusScan').textContent = tambahan.length + ' barang masuk ke daftar transaksi. Periksa juga barang yang sedang diisi sebelum menekan Simpan transaksi.';
+  $('statusScan').textContent = (terisi.length ? 'Ikut diisi dari struk: ' + terisi.join(', ') + '. ' : '') + tambahan.length + ' barang masuk ke daftar transaksi. Periksa juga barang yang sedang diisi sebelum menekan Simpan transaksi.';
   renderKeranjang();
   beriPesan(tambahan.length + ' barang hasil scan ditambahkan.');
 };
+
+// Isian yang sudah diubah pengguna tidak ditimpa.
+function isiFormDariStruk(info) {
+  if (!info) return [];
+  const terisi = [];
+  if (info.toko && !$('judul').value.trim()) { $('judul').value = ('Belanja ' + info.toko).slice(0, 80); $('catatExtra').open = true; terisi.push('nama toko'); }
+  if (info.tanggal && info.tanggal !== hariIni() && $('tgl').value === hariIni()) { $('tgl').value = info.tanggal; terisi.push('tanggal ' + tglIndo(info.tanggal)); }
+  if (info.jam && !$('jam').value) { $('jam').value = info.jam; terisi.push('jam ' + info.jam); }
+  if (KAT.keluar.includes(info.kategori) && info.kategori !== $('kategori').value && $('kategori').value === KAT.keluar[0]) {
+    $('kategori').value = info.kategori; perbaruiKategoriUi(''); terisi.push('kategori ' + info.kategori);
+  }
+  return terisi;
+}
+
+// Ubah jawaban AI menjadi barang yang jumlahnya sama dengan uang yang dibayar.
+function hasilStrukAi(d) {
+  if (d?.isReceipt === false) return { bukanStruk: true, barang: [], total: 0 };
+  const barang = (d?.items || []).map(i => ({ nama: i.name, qty: i.qty, satuan: i.unit || '', hargaTotal: i.total }));
+  const total = Number(d?.total) || 0, catatan = [];
+  if (d?.matched) {
+    // Pembulatan diserap baris biaya dulu supaya harga barang tetap sama dengan struk.
+    const biaya = d.fees + d.rounding, tambah = Math.max(0, biaya), potong = d.discount + Math.max(0, -biaya);
+    const jumlah = barang.reduce((n, i) => n + i.hargaTotal, 0);
+    if (potong > 0 && jumlah - potong >= barang.length) {
+      // Sisa pembulatan masuk ke barang termahal agar jumlahnya tepat.
+      barang.forEach(i => { i.hargaTotal = Math.max(1, Math.floor(i.hargaTotal * (jumlah - potong) / jumlah)); });
+      const mahal = barang.reduce((a, i) => i.hargaTotal > a.hargaTotal ? i : a);
+      mahal.hargaTotal += jumlah - potong - barang.reduce((n, i) => n + i.hargaTotal, 0);
+      catatan.push('Potongan ' + rp(potong) + ' sudah dibagi ke harga barang.');
+    }
+    if (tambah > 0) barang.push({ nama: 'Pajak & biaya struk', qty: 1, satuan: '', hargaTotal: tambah });
+  }
+  return { nama: d?.merchant ? 'Belanja ' + d.merchant : '', barang, total, cocok: !!d?.matched,
+    info: { toko: d?.merchant || '', tanggal: d?.date || '', jam: d?.time || '', kategori: d?.category || '', catatan: catatan.join(' ') } };
+}
+
+// null = AI tidak dipakai atau gagal; pemanggil memakai pembaca di perangkat.
+async function bacaStrukAi(kanvas) {
+  if (!navigator.onLine || !await mintaPersetujuanAi()) return null;
+  try {
+    let image = '';
+    for (const mutu of [.88, .72, .5]) {
+      image = kanvas.toDataURL('image/jpeg', mutu);
+      if (image.length < 2300000) break;
+    }
+    return hasilStrukAi(await panggilAsistenAi('read_receipt', { image, today: hariIni(), categories: KAT.keluar }));
+  } catch (error) {
+    console.warn('Scan struk AI gagal, memakai pembaca perangkat:', error?.message);
+    return null;
+  }
+}
+
+function mulaiAnimasiScan(wrap) {
+  wrap.querySelector('.scan-fx')?.remove();
+  const fx = el('div', 'scan-fx'), label = el('span', 'scan-label');
+  fx.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) fx.appendChild(el('i'));
+  [[16, 18, 46], [16, 31, 34], [62, 31, 20], [16, 45, 52], [16, 59, 40], [60, 72, 24]].forEach(([x, y, w], i) => {
+    const titik = el('u');
+    titik.style.cssText = '--x:' + x + '%;--y:' + y + '%;--w:' + w + '%;--d:' + (y * 16) + 'ms';
+    fx.appendChild(titik);
+  });
+  fx.append(el('b', 'scan-laser'), label);
+  wrap.appendChild(fx);
+  wrap.classList.add('memindai');
+  const tahap = ['📸 Menyiapkan foto…', '🔎 Mencari tulisan…', '🧾 Membaca barang…', '💰 Membaca harga…', '🧮 Mencocokkan total…'];
+  let ke = 0;
+  label.textContent = tahap[0];
+  const timer = setInterval(() => { ke = Math.min(ke + 1, tahap.length - 1); label.textContent = tahap[ke]; }, 1500);
+  return teksSukses => {
+    clearInterval(timer);
+    if (!teksSukses) { fx.remove(); wrap.classList.remove('memindai'); return; }
+    label.replaceWith(el('span', 'scan-label', teksSukses));
+    fx.classList.add('beres');
+    setTimeout(() => { fx.classList.add('pergi'); wrap.classList.remove('memindai'); setTimeout(() => fx.remove(), 400); }, 1100);
+  };
+}
+function munculkanDaftar(daftar) {
+  daftar.classList.add('muncul');
+  setTimeout(() => daftar.classList.remove('muncul'), 1400);
+}
 
 function muatTesseract() {
   return new Promise((ok, err) => {
@@ -7988,18 +8128,33 @@ async function prosesScan(file) {
   $('btnScan').disabled = $('btnScanGaleri').disabled = true;
   st.textContent = 'Menyiapkan gambar...';
   const previewUrl = URL.createObjectURL(file);
-  $('scanPreview').onload = () => URL.revokeObjectURL(previewUrl);
+  $('scanPreview').onload = () => { URL.revokeObjectURL(previewUrl); if (generasi === generasiScan) $('scanPreviewWrap').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   $('scanPreview').onerror = () => URL.revokeObjectURL(previewUrl);
   $('scanPreview').src = previewUrl;
   $('scanPreviewWrap').style.display = 'block';
   $('scanReview').style.display = 'none';
-  let worker;
+  let worker, sukses = '';
+  const akhiriAnimasi = mulaiAnimasiScan($('scanPreviewWrap'));
   try {
-    await muatTesseract();
-    if (generasi !== generasiScan) return;
     const { asli, olah, buatKontrasKuat } = await siapkanGambarScan(file);
     if (generasi !== generasiScan) return;
-    st.textContent = 'Memuat pembaca teks...';
+    st.textContent = 'AI sedang membaca struk...';
+    const ai = await bacaStrukAi(asli);
+    if (generasi !== generasiScan) return;
+    if (ai?.bukanStruk) { st.textContent = 'Foto ini sepertinya bukan struk. Pilih foto struk yang jelas, atau isi barang secara manual.'; return; }
+    if (ai) {
+      if ($('tipe').value !== 'keluar') { st.textContent = 'Jenis transaksi berubah. Pilih Pengeluaran dan scan lagi jika ingin memakai struk.'; return; }
+      const barang = ai.barang.length ? ai.barang : [{ nama: ai.nama || 'Belanja dari struk', qty: 1, satuan: '', hargaTotal: ai.total }];
+      tampilkanDraftScan(barang, ai.total, ai.info);
+      munculkanDaftar($('scanDraftList'));
+      sukses = '✓ ' + barang.length + ' barang terbaca';
+      st.textContent = (ai.cocok ? '✨ AI membaca ' + barang.length + ' barang dan totalnya cocok dengan struk.' : '✨ AI membaca ' + barang.length + ' barang, tetapi jumlahnya belum bisa dicocokkan dengan total struk.') + ' Periksa dulu, lalu tekan Gunakan hasil scan.';
+      setTimeout(() => { if (generasi === generasiScan) $('scanDraft').scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 900);
+      return;
+    }
+    st.textContent = 'Membaca di perangkat tanpa AI...';
+    await muatTesseract();
+    if (generasi !== generasiScan) return;
     worker = await Tesseract.createWorker(['ind', 'eng'], 1, {
       logger: m => {
         if (generasi === generasiScan && m.status && m.progress > 0) st.textContent = 'Membaca gambar... ' + Math.round(m.progress * 100) + '%';
@@ -8053,6 +8208,7 @@ async function prosesScan(file) {
     if (generasi === generasiScan) st.textContent = 'Gagal membaca gambar. Coba foto lebih terang dan lurus, atau pilih gambar lain. Scan memerlukan internet saat memuat pembaca teks.';
   } finally {
     if (worker) await worker.terminate().catch(() => {});
+    akhiriAnimasi(sukses);
     scanBerjalan = false;
     $('btnScan').disabled = $('btnScanGaleri').disabled = false;
     renderKeranjang();
@@ -10730,7 +10886,7 @@ function ambilDrafCatat() {
     rincian:rincianTunaiAktif('i'),lacak:tunaiTerlacak('btnTrackCash'),
     bayar:DENOM.map(d=>$('pb-'+d).value),kembali:DENOM.map(d=>$('pk-'+d).value),
     extra:$('catatExtra').open,cashOpen:$('iCashOptions').open,
-    scan:$('scanDraft').hidden?null:{items:scanDraftItems.map(i=>({...i})),total:scanDraftTotal}};
+    scan:$('scanDraft').hidden?null:{items:scanDraftItems.map(i=>({...i})),total:scanDraftTotal,info:scanDraftInfo}};
 }
 function renderStatusDraf() {
   const isi = adaIsiDraf(), status = $('draftStatus');
@@ -10838,7 +10994,7 @@ function pulihkanDrafCatat() {
     aturRincianTunai('i',!!draf.rincian);aturLacakTunai('btnTrackCash',!!draf.lacak);
     DENOM.forEach((d,i)=>{ $('pb-'+d).value=String(draf.bayar?.[i]||'');$('pk-'+d).value=String(draf.kembali?.[i]||''); });
     $('catatExtra').open=!!draf.extra;$('iCashOptions').open=!!draf.cashOpen;
-    if (draf.scan&&Array.isArray(draf.scan.items)) tampilkanDraftScan(draf.scan.items,draf.scan.total);
+    if (draf.scan&&Array.isArray(draf.scan.items)) tampilkanDraftScan(draf.scan.items,draf.scan.total,draf.scan.info);
     modeHargaSebelumnya=$('iModeHarga').value;
     perbaruiPetunjukSaldoAwal();tampilkanSatuanLain($('iSatuan'),$('iSatuanLain'));tampilkanModeHarga();updateFormJenis();updateFormPecahan();
     waktuDraf=Number(draf.diubah)||Date.now();
@@ -11105,7 +11261,7 @@ if (idbMedia.available()) {
 }
 
 // ===== ASISTEN KEUANGAN AI: Smart Input + Insight (Cloudflare Pages Function) =====
-const AI_CONSENT_KEY = 'catatan-ai-consent-v1';
+const AI_CONSENT_KEY = 'catatan-ai-consent-v2'; // v2: persetujuan sekarang mencakup foto struk
 const AI_USAGE_KEY = 'catatan-ai-pemakaian-v1';
 const AI_DAILY_LIMIT = 20;
 let aiConsentSession = false;

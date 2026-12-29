@@ -131,6 +131,51 @@ assert.match(promptDraf, /"pendingDrafts":\[\{"id":"draf-1"[^\]]*"time":"19:30"/
 assert.deepEqual(result.draftTransactions.map(t => t.time), ['19:30', '']);
 assert.deepEqual(result.updateActions.map(u => u.newTime), ['08:15', 'none', null]);
 
+// AI custom: dipakai lebih dulu, turun tanpa mode JSON bila ditolak, dan jatuh ke Gemini bila mati.
+const customEnv = { AI_BASE_URL:'https://openrouter.ai/api/v1/', AI_API_KEY:' rahasia ', AI_MODEL:'x/y', GEMINI_API_KEY:'g' };
+const chatHalo = { task:'financial_chat', payload:{ message:'halo' } };
+const jawabCustom = content => new Response(JSON.stringify({ choices:[{ message:{ content } }] }));
+const jawabGemini = () => new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:'{"reply":"gemini"}' }] } }] }));
+const denganFetch = async (tiruan, env, body=chatHalo) => {
+  const log = [];
+  globalThis.fetch = async (url, options) => { log.push({ url:String(url), auth:options.headers.Authorization, body:JSON.parse(options.body) }); return tiruan(String(url), log.length); };
+  try { const res = await call(body, env); return { status:res.status, data:(await res.json()).data, log }; } finally { globalThis.fetch = fetchAsli; }
+};
+let uji = await denganFetch(() => jawabCustom('<think>{hmm}</think>{"reply":"custom"}'), customEnv);
+assert.deepEqual([uji.data.reply, uji.data.provider, uji.log[0].url, uji.log[0].auth, uji.log[0].body.model], ['custom', 'custom', 'https://openrouter.ai/api/v1/chat/completions', 'Bearer rahasia', 'x/y']);
+uji = await denganFetch((_url, n) => n === 1 ? new Response('{}', { status:400 }) : jawabCustom('Halo juga'), customEnv);
+assert.deepEqual([uji.data.reply, uji.log.length, uji.log[1].body.response_format], ['Halo juga', 2, undefined]);
+for (const gagal of [() => new Response('{}', { status:401 }), () => { throw new TypeError('putus'); }, () => jawabCustom('{"reply": rusak')]) {
+  uji = await denganFetch(url => url.includes('openrouter') ? gagal() : jawabGemini(), customEnv);
+  assert.deepEqual([uji.status, uji.data.reply, uji.data.provider], [200, 'gemini', 'gemini']);
+}
+uji = await denganFetch(() => jawabGemini(), { ...customEnv, AI_BASE_URL:'http://tidak-aman.example' });
+assert.ok(uji.log.every(l => l.url.includes('googleapis')), 'Alamat tanpa https tidak boleh menerima key');
+uji = await denganFetch(() => jawabGemini(), { ...customEnv, AI_MODEL:'' });
+assert.equal(uji.data.provider, 'gemini');
+
+// Struk: hitungan dicocokkan, dibaca ulang bila selisih, dan gambar dikirim ke kedua jenis penyedia.
+const fotoUji = 'data:image/jpeg;base64,/9j/4AAQ';
+const bacaan = isi => ({ task:'read_receipt', payload:{ image:fotoUji, today:'2026-12-29', categories:['Makan','Belanja'], ...isi } });
+const geminiJson = isi => new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:JSON.stringify(isi) }] } }] }));
+const strukDasar = { isReceipt:true, merchant:'Toko A', date:'2026-12-28', time:'19:30', category:'Belanja', items:[{ name:'Roti', qty:2, unit:'pcs', total:'16.000' }, { name:'Telur', qty:0.5, unit:'kg', total:14000 }], discount:2000, tax:0, total:'Rp28.000,00' };
+uji = await denganFetch(() => geminiJson(strukDasar), { GEMINI_API_KEY:'g' }, bacaan());
+assert.deepEqual([uji.log.length, uji.data.matched, uji.data.total, uji.data.discount, uji.data.items[1].qty, uji.data.date, uji.data.time], [1, true, 28000, 2000, 0.5, '2026-12-28', '19:30']);
+assert.deepEqual(uji.log[0].body.contents[0].parts[1].inline_data, { mime_type:'image/jpeg', data:'/9j/4AAQ' });
+uji = await denganFetch(() => geminiJson({ ...strukDasar, discount:0, tax:3000, total:30000 }), { GEMINI_API_KEY:'g' }, bacaan());
+assert.deepEqual([uji.data.matched, uji.data.fees], [true, 0], 'Pajak yang sudah termasuk harga tidak dihitung dua kali');
+uji = await denganFetch((_url, n) => geminiJson(n === 1 ? { ...strukDasar, items:strukDasar.items.slice(0, 1) } : strukDasar), { GEMINI_API_KEY:'g' }, bacaan());
+assert.deepEqual([uji.log.length, uji.data.matched, uji.data.items.length], [2, true, 2]);
+uji = await denganFetch(() => geminiJson({ ...strukDasar, date:'2027-05-01', category:'Ngawur' }), { GEMINI_API_KEY:'g' }, bacaan());
+assert.deepEqual([uji.data.date, uji.data.category], ['', '']);
+uji = await denganFetch(() => geminiJson({ isReceipt:false }), { GEMINI_API_KEY:'g' }, bacaan());
+assert.equal(uji.data.isReceipt, false);
+uji = await denganFetch(url => url.includes('googleapis') ? new Response('{}', { status:500 }) : jawabCustom(JSON.stringify(strukDasar)), customEnv, bacaan());
+assert.deepEqual([uji.data.provider, uji.log.at(-1).body.messages[1].content[1].image_url.url], ['custom', fotoUji]);
+uji = await denganFetch(() => geminiJson(strukDasar), { GEMINI_API_KEY:'g' }, bacaan({ image:'https://jahat.example/a.jpg' }));
+assert.deepEqual([uji.status, uji.log.length], [400, 0]);
+assert.equal((await call({ task:'financial_chat', payload:{ message:'x'.repeat(50000) } }, chatEnv)).status, 413);
+
 response = await call({ task:'unknown', payload:{} }, parseEnv);
 assert.equal(response.status,400);
 

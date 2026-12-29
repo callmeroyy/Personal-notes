@@ -255,7 +255,7 @@ assert.equal(matchSalah, null, 'cariTransaksiCocok harus mengembalikan null jika
 
 // Test 9: Simulasi Alur Penuh Chat (End-to-End kirimPesanAiChat)
 console.log('Testing End-to-End Chat Flow with kirimPesanAiChat...');
-run("localStorage.setItem('catatan-ai-consent-v1', 'setuju')");
+run("localStorage.setItem('catatan-ai-consent-v2', 'setuju')");
 run("localStorage.removeItem('catatan_ai_chat_history')");
 await run("kirimPesanAiChat('Tolong catat beli kuota 2rb ya')");
 const chatHistory1 = run("muatRiwayatAiChat()");
@@ -1347,5 +1347,19 @@ run("updateTransaksiLangsung('lama', { jam: '19:00' })"); assert.equal(run("siap
 h = await kirim('hapus jam bensin'); assert.deepEqual(h.akhir.updateActions[0].changes, { jam: '' }); assert.ok(!h.akhir.deleteActions?.length);
 run("updateTransaksiLangsung('lama', { jam: '' })"); assert.equal(run('db.transaksi[0].jam'), '');
 siapkanChat(); h = await kirim('ubah kopi susu terakhir jadi 19rb'); assert.equal(h.akhir.updateActions[0].targetId, 'kopi', 'Judul lebih kuat daripada kata terakhir');
+
+// Struk AI: jumlah barang harus sama persis dengan uang yang dibayar
+const struk = d => JSON.parse(run('JSON.stringify(hasilStrukAi(' + JSON.stringify(d) + '))'));
+const jumlahStruk = s => s.barang.reduce((n, i) => n + i.hargaTotal, 0);
+let st = struk({ isReceipt: true, matched: true, merchant: 'Toko', total: 9999, discount: 1001, fees: 1000, rounding: 0, items: [{ name: 'A', qty: 1, total: 3333 }, { name: 'B', qty: 3, total: 6667 }] });
+assert.equal(jumlahStruk(st), 9999); assert.equal(st.barang.length, 3);
+st = struk({ isReceipt: true, matched: true, total: 112000, discount: 0, fees: 15035, rounding: -35, items: [{ name: 'A', qty: 2, total: 50000 }, { name: 'B', qty: 1, total: 47000 }] });
+assert.deepEqual(st.barang.map(i => i.hargaTotal), [50000, 47000, 15000]);
+st = struk({ isReceipt: true, matched: false, total: 9000, discount: 500, fees: 0, rounding: 0, items: [{ name: 'A', qty: 1, total: 5000 }] });
+assert.equal(jumlahStruk(st), 5000, 'Yang tidak cocok jangan diutak-atik'); assert.equal(st.cocok, false);
+assert.equal(struk({ isReceipt: false }).bukanStruk, true);
+run("$('judul').value = ''; $('jam').value = '08:00'; $('tgl').value = hariIni()");
+assert.ok(run("isiFormDariStruk({ toko: 'Indomaret', tanggal: '2026-11-18', jam: '19:30', kategori: '' }).length") === 2);
+assert.deepEqual([run("$('judul').value"), run("$('tgl').value"), run("$('jam').value")], ['Belanja Indomaret', '2026-11-18', '08:00'], 'Jam yang sudah diisi pengguna tidak ditimpa');
 
 console.log('Semua pengujian unit draf AI, multi-item, keranjang gabungan, E-wallet DANA, Target Tabungan, Transaksi Berulang, Dompet PayLater, Enkripsi Backup, Kunci Aplikasi PBKDF2, Edit Relatif Transaksi, Sticky Notes Realistis, Custom Color Picker, Custom Finance Name, Pengetahuan Fitur AI, Safe Math/Markdown, Tabel & Nanya Balik AI, Paginasi, Media Cache, Kalender Cashflow, Sinkronisasi Urutan AI, Google Drive OAuth, dan Backup/Restore BERHASIL!');
