@@ -51,6 +51,7 @@ if (!headers.includes('interest-cohort')) gagal('Permissions-Policy harus menona
 // Pastikan innerHTML tidak dipakai untuk konten dinamis dari API (kecuali SVG hardcoded)
 if (/st\.innerHTML\s*=\s*statusKustom/.test(html)) gagal('Keamanan: innerHTML dengan statusKustom terdeteksi. Gunakan textContent atau replaceChildren.');
 if (!html.includes("tesseract.js@5.1.1/dist/tesseract.min.js") || !html.includes("s.integrity = 'sha384-")) gagal('Keamanan: CDN Tesseract harus dipin versi dan memakai SRI integrity.');
+if (!html.includes('window.regeneratorRuntime') || !headers.includes('https://storage.googleapis.com/tfjs-models/')) gagal('Pendeteksi barang cadangan akan diblokir CSP: perlu regeneratorRuntime dan alamat model di connect-src.');
 if (!html.includes("s1.integrity = 'sha384-") || !html.includes("s2.integrity = 'sha384-")) gagal('Keamanan: CDN TensorFlow/COCO-SSD harus memakai SRI integrity.');
 
 if (!process.exitCode) console.log(`OK: sintaks, ${ids.length} ID, referensi DOM, manifest, cache PWA, izin mikrofon, kamera, dan header keamanan valid.`);

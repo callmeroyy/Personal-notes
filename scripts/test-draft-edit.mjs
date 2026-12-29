@@ -255,7 +255,7 @@ assert.equal(matchSalah, null, 'cariTransaksiCocok harus mengembalikan null jika
 
 // Test 9: Simulasi Alur Penuh Chat (End-to-End kirimPesanAiChat)
 console.log('Testing End-to-End Chat Flow with kirimPesanAiChat...');
-run("localStorage.setItem('catatan-ai-consent-v2', 'setuju')");
+run("localStorage.setItem('catatan-ai-consent-v3', 'setuju')");
 run("localStorage.removeItem('catatan_ai_chat_history')");
 await run("kirimPesanAiChat('Tolong catat beli kuota 2rb ya')");
 const chatHistory1 = run("muatRiwayatAiChat()");

@@ -4850,7 +4850,7 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     <li>Smart Input mengirim kalimat yang kamu ketik, kategori, dan nama dompet agar hasil bisa dicocokkan. Jika kamu memakai mikrofon, rekaman suara dikirim ke Cloudflare AI untuk diubah menjadi teks.</li>
     <li>Tanya AI mengirim pertanyaanmu, saldo dompet, anggaran, target, dan daftar transaksi terbaru.</li>
     <li>Insight mengirim angka ringkasan, kategori, dan tanggal.</li>
-    <li>Scan struk mengirim foto struk yang kamu pilih untuk dibaca. Aplikasi ini tidak menyimpan fotonya di server. Pilih Belum sekarang jika ingin struk dibaca di perangkat saja.</li>
+    <li>Scan struk dan Deteksi Barang mengirim foto yang kamu ambil atau pilih. Aplikasi ini tidak menyimpan fotonya di server. Pilih Belum sekarang jika ingin foto diproses di perangkat saja.</li>
     <li>Token Drive dan file backup tidak pernah dikirim.</li>
     <li>Hasil selalu berupa saran dan tidak pernah tersimpan otomatis.</li>
   </ul>
@@ -4966,38 +4966,12 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     0% { opacity: 0; }
     100% { opacity: 1; }
   }
-  .ai-scan-laser {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 2.5px;
-    background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.25) 20%, #38bdf8 50%, rgba(52, 211, 153, 0.85) 75%, transparent 100%);
-    box-shadow: 0 0 15px 3px rgba(56, 189, 248, 0.65);
-    pointer-events: none;
-    z-index: 6;
-    animation: aiLaserSweep 3.2s ease-in-out infinite alternate;
-  }
-  @keyframes aiLaserSweep {
-    0% { top: 3%; opacity: 0.25; }
-    50% { opacity: 0.95; }
-    100% { top: 96%; opacity: 0.25; }
-  }
-  .ai-pulse-dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #22c55e;
-    box-shadow: 0 0 7px #22c55e;
-    margin-right: 5px;
-    vertical-align: middle;
-    animation: aiPulse 1.8s ease-in-out infinite;
-  }
-  @keyframes aiPulse {
-    0%, 100% { transform: scale(0.85); opacity: 0.55; }
-    50% { transform: scale(1.35); opacity: 1; box-shadow: 0 0 11px #22c55e; }
-  }
   .ai-cam-tag {
+    padding: 3px 8px;
+    border: 1.5px solid;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
     animation: aiTagPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
@@ -5028,62 +5002,36 @@ html[data-gaya="flat"][data-tema="dark"]{--st-bg:#0e0e10;--st-card:#18181b;--st-
     transform: scale(0.98);
   }
 </style>
-<dialog id="dlgAiCam" style="max-width:540px;width:calc(100% - 24px);padding:14px;border-radius:18px;background:var(--card);color:var(--ink);max-height:calc(100dvh - 32px);overflow:auto">
+<dialog id="dlgAiCam" style="max-width:540px;width:calc(100% - 24px);padding:14px;border-radius:18px;max-height:calc(100dvh - 32px);overflow:auto">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
     <h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:6px">&#x1F916; Deteksi Barang Kamera AI</h2>
     <button type="button" class="ghost kecil" id="btnAiCamTutup" style="margin:0;padding:4px 8px;border-radius:8px">&times;</button>
   </div>
   
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <span id="aiCamStatus" class="muted" style="font-size:12px;font-weight:600">&#x23F3; Menyiapkan AI...</span>
-    <button type="button" class="ghost kecil" id="btnAiCamSettings" style="margin:0;padding:3px 8px;font-size:11px">&#x2699;&#xFE0F; Sensitivitas</button>
+    <span id="aiCamStatus" class="muted" role="status" aria-live="polite" style="font-size:12px;font-weight:600"></span>
   </div>
 
-  <div id="aiCamSettingsPanel" style="display:none;background:var(--keranjangbg);padding:10px;border-radius:12px;border:1px solid var(--keranjangline);margin-bottom:10px;font-size:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <span>Ambang Deteksi: <b id="aiCamConfVal">35%</b></span>
-      <input type="range" id="aiCamConf" min="15" max="80" value="35" step="5" style="width:50%">
-    </div>
-    <div class="muted" style="font-size:11px;margin-bottom:6px">Turunkan % agar benda di sekitar (kursi, botol, laptop jauh) lebih mudah terdeteksi.</div>
-    <div id="aiCamChips" style="display:flex;flex-wrap:wrap;gap:4px">
-      <span class="pill active" data-cat="all" style="cursor:pointer;padding:2px 8px;font-size:11px">Semua</span>
-      <span class="pill active" data-cat="electronic" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1F4F1; Gadget</span>
-      <span class="pill active" data-cat="food" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1F354; Makanan</span>
-      <span class="pill active" data-cat="accessories" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1F392; Aksesoris</span>
-      <span class="pill active" data-cat="furniture" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1FA91; Perabot</span>
-      <span class="pill active" data-cat="kitchen" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1F37D;&#xFE0F; Dapur</span>
-      <span class="pill" data-cat="person" style="cursor:pointer;padding:2px 8px;font-size:11px">&#x1F464; Orang</span>
-    </div>
+  <div class="scan-panggung" id="aiCamPanggung" style="position:relative;width:100%;min-height:240px;max-height:380px;background:#050b14;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--detline)">
+    <span id="aiCamLiveCount" hidden style="position:absolute;top:8px;left:8px;z-index:5;pointer-events:none;background:rgba(15,23,42,.85);color:#38bdf8;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:700"></span>
+    <video id="aiCamVideo" autoplay playsinline muted style="width:100%;height:100%;max-height:380px;object-fit:contain;display:none"></video>
+    <img id="aiCamPhoto" alt="Foto barang yang dikenali" style="width:100%;height:100%;max-height:380px;object-fit:contain;display:none">
+    <canvas id="aiCamCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;pointer-events:none"></canvas>
   </div>
 
-  <div style="position:relative;width:100%;min-height:240px;max-height:340px;background:#050b14;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--detline)">
-    <div class="ai-scan-laser" id="aiCamLaser" style="display:none"></div>
-    <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:5">
-      <span id="aiCamLiveCount" style="background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);color:#38bdf8;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:700"><span class="ai-pulse-dot"></span>0 Barang</span>
-      <span id="aiCamFacing" style="background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);color:#cbd5e1;padding:3px 9px;border-radius:14px;font-size:11px">Belakang &#x1F504;</span>
-    </div>
-    <video id="aiCamVideo" autoplay playsinline muted style="width:100%;height:100%;max-height:340px;object-fit:contain;display:none"></video>
-    <img id="aiCamPhoto" alt="Freeze preview" style="width:100%;height:100%;max-height:340px;object-fit:contain;display:none">
-    <canvas id="aiCamCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></canvas>
-  </div>
-
-  <div id="aiCamSummaryTags" style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;min-height:22px">
-    <span class="muted" style="font-size:11px">Arahkan kamera ke meja, belanjaan, atau ruangan...</span>
-  </div>
+  <div id="aiCamSummaryTags" style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0"></div>
 
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">
     <button type="button" class="ghost kecil" id="btnAiCamSwitch" style="margin:0;padding:6px 4px;font-size:11px">&#x1F504; Putar</button>
-    <button type="button" class="ghost kecil" id="btnAiCamFreeze" style="margin:0;padding:6px 4px;font-size:11px">&#x23F8;&#xFE0F; Bekukan</button>
     <button type="button" class="ghost kecil" id="btnAiCamTorch" style="margin:0;padding:6px 4px;font-size:11px">&#x1F4A1; Senter</button>
-  </div>
-  <div style="display:flex;gap:6px;margin-bottom:10px">
-    <button type="button" class="sec kecil" id="btnAiCamAmbil" style="flex:1;margin:0;font-size:12px">&#x1F5BC;&#xFE0F; Pilih / Ambil Foto</button>
+    <button type="button" class="ghost kecil" id="btnAiCamAmbil" style="margin:0;padding:6px 4px;font-size:11px">&#x1F5BC;&#xFE0F; Pilih foto</button>
     <input type="file" id="aiCamFileInput" accept="image/*" style="display:none">
   </div>
 
+  <button type="button" id="btnAiCamKenali" style="margin:0 0 8px;width:100%;font-weight:700" disabled>&#x2728; Kenali barang</button>
   <div style="display:flex;gap:8px">
     <button type="button" class="sec" id="btnAiCamBatal" style="margin:0;flex:1">Batal</button>
-    <button type="button" id="btnAiCamTerapkan" style="margin:0;flex:2;font-weight:700" disabled>&#x1F4E5; Masukkan ke Keranjang (<span id="aiCamTerapkanCount">0</span>)</button>
+    <button type="button" id="btnAiCamTerapkan" style="margin:0;flex:2;font-weight:700" disabled>&#x1F4E5; Periksa barang (<span id="aiCamTerapkanCount">0</span>)</button>
   </div>
 </dialog>
 
@@ -7858,12 +7806,13 @@ function perbaruiTotalDraftScan() {
   $('scanDraftTotal').textContent = 'Jumlah barang: ' + rp(jumlahDraft) +
     (scanDraftTotal ? ' · Total di struk: ' + rp(scanDraftTotal) +
       (jumlahDraft !== scanDraftTotal ? ' · Ada selisih, periksa diskon/ongkir atau angka yang terbaca.' : ' · ✅ Cocok.') :
+      scanDraftInfo?.kamera ? (scanDraftItems.some(i => i.perkiraan) ? ' · Harga bertanda perkiraan bukan harga aslinya. Ganti dengan yang kamu bayar.' : ' · Periksa satu per satu.') :
       ' · Total struk belum terbaca, periksa satu per satu.');
 }
 
 function tampilkanDraftScan(barang, total, info = null) {
   hapusDraftScan();
-  scanDraftInfo = info && typeof info === 'object' ? { toko:String(info.toko || '').slice(0, 60), tanggal:/^\d{4}-\d{2}-\d{2}$/.test(info.tanggal || '') ? info.tanggal : '', jam:jamValid(info.jam), kategori:String(info.kategori || ''), catatan:String(info.catatan || '') } : null;
+  scanDraftInfo = info && typeof info === 'object' ? { kamera:!!info.kamera, toko:String(info.toko || '').slice(0, 60), tanggal:/^\d{4}-\d{2}-\d{2}$/.test(info.tanggal || '') ? info.tanggal : '', jam:jamValid(info.jam), kategori:String(info.kategori || ''), catatan:String(info.catatan || '') } : null;
   const ringkas = scanDraftInfo ? [scanDraftInfo.toko && '🏪 ' + scanDraftInfo.toko, scanDraftInfo.tanggal && '📅 ' + tglIndo(scanDraftInfo.tanggal), scanDraftInfo.jam && '🕒 ' + scanDraftInfo.jam, scanDraftInfo.kategori && '📂 ' + scanDraftInfo.kategori].filter(Boolean).join(' · ') : '';
   $('scanDraftInfo').textContent = [ringkas, scanDraftInfo?.catatan].filter(Boolean).join(' — ');
   $('scanDraftInfo').hidden = !$('scanDraftInfo').textContent;
@@ -7900,8 +7849,12 @@ function tampilkanDraftScan(barang, total, info = null) {
     row.append(bidang('Jumlah', qty), bidang('Satuan', satuan), lainWrap);
     const harga = el('input'); harga.type = 'text'; harga.inputMode = 'decimal';
     harga.dataset.uang = ''; isiUang(harga, item.hargaTotal);
-    harga.oninput = () => { item.hargaTotal = angkaUang(harga.value); perbaruiTotalDraftScan(); };
-    const hargaWrap = bidang('Harga total (Rp)', harga);
+    harga.oninput = () => {
+      item.hargaTotal = angkaUang(harga.value);
+      if (item.perkiraan) { item.perkiraan = false; hargaWrap.querySelector('.field-label').textContent = 'Harga total (Rp)'; }
+      perbaruiTotalDraftScan();
+    };
+    const hargaWrap = bidang('Harga total (Rp)' + (item.perkiraan ? ' · perkiraan AI, periksa' : ''), harga);
     hargaWrap.style.gridColumn = '1 / -1';
     row.appendChild(hargaWrap);
     const hapus = el('button', 'del', 'Hapus barang ini');
@@ -7988,23 +7941,28 @@ function hasilStrukAi(d) {
     info: { toko: d?.merchant || '', tanggal: d?.date || '', jam: d?.time || '', kategori: d?.category || '', catatan: catatan.join(' ') } };
 }
 
+// Server menerima permintaan sampai 2,5 MB.
+function kanvasKeFoto(kanvas) {
+  let foto = '';
+  for (const mutu of [.88, .72, .5]) {
+    foto = kanvas.toDataURL('image/jpeg', mutu);
+    if (foto.length < 2300000) break;
+  }
+  return foto;
+}
+
 // null = AI tidak dipakai atau gagal; pemanggil memakai pembaca di perangkat.
 async function bacaStrukAi(kanvas) {
   if (!navigator.onLine || !await mintaPersetujuanAi()) return null;
   try {
-    let image = '';
-    for (const mutu of [.88, .72, .5]) {
-      image = kanvas.toDataURL('image/jpeg', mutu);
-      if (image.length < 2300000) break;
-    }
-    return hasilStrukAi(await panggilAsistenAi('read_receipt', { image, today: hariIni(), categories: KAT.keluar }));
+    return hasilStrukAi(await panggilAsistenAi('read_receipt', { image: kanvasKeFoto(kanvas), today: hariIni(), categories: KAT.keluar }));
   } catch (error) {
     console.warn('Scan struk AI gagal, memakai pembaca perangkat:', error?.message);
     return null;
   }
 }
 
-function mulaiAnimasiScan(wrap) {
+function mulaiAnimasiScan(wrap, tahap = ['📸 Menyiapkan foto…', '🔎 Mencari tulisan…', '🧾 Membaca barang…', '💰 Membaca harga…', '🧮 Mencocokkan total…']) {
   wrap.querySelector('.scan-fx')?.remove();
   const fx = el('div', 'scan-fx'), label = el('span', 'scan-label');
   fx.setAttribute('aria-hidden', 'true');
@@ -8017,7 +7975,6 @@ function mulaiAnimasiScan(wrap) {
   fx.append(el('b', 'scan-laser'), label);
   wrap.appendChild(fx);
   wrap.classList.add('memindai');
-  const tahap = ['📸 Menyiapkan foto…', '🔎 Mencari tulisan…', '🧾 Membaca barang…', '💰 Membaca harga…', '🧮 Mencocokkan total…'];
   let ke = 0;
   label.textContent = tahap[0];
   const timer = setInterval(() => { ke = Math.min(ke + 1, tahap.length - 1); label.textContent = tahap[ke]; }, 1500);
@@ -11261,7 +11218,7 @@ if (idbMedia.available()) {
 }
 
 // ===== ASISTEN KEUANGAN AI: Smart Input + Insight (Cloudflare Pages Function) =====
-const AI_CONSENT_KEY = 'catatan-ai-consent-v2'; // v2: persetujuan sekarang mencakup foto struk
+const AI_CONSENT_KEY = 'catatan-ai-consent-v3'; // v3: persetujuan mencakup foto struk dan foto barang
 const AI_USAGE_KEY = 'catatan-ai-pemakaian-v1';
 const AI_DAILY_LIMIT = 20;
 let aiConsentSession = false;
@@ -15531,89 +15488,32 @@ $('formAiChat').onsubmit = e => {
 
 
 
-const AI_COCO_DICT = {
-  // Elektronik & Gadget (Biru)
-  'cell phone': { name: 'HP / Smartphone', cat: 'electronic', icon: '\u{1F4F1}', price: 2500000, color: '#38bdf8' },
-  'laptop': { name: 'Laptop', cat: 'electronic', icon: '\u{1F4BB}', price: 7000000, color: '#38bdf8' },
-  'mouse': { name: 'Mouse Komputer', cat: 'electronic', icon: '\u{1F5B1}\u{FE0F}', price: 75000, color: '#38bdf8' },
-  'keyboard': { name: 'Keyboard', cat: 'electronic', icon: '\u{2328}\u{FE0F}', price: 150000, color: '#38bdf8' },
-  'tv': { name: 'Monitor / TV', cat: 'electronic', icon: '\u{1F5A5}\u{FE0F}', price: 1800000, color: '#38bdf8' },
-  'remote': { name: 'Remot TV / AC', cat: 'electronic', icon: '\u{1F39B}\u{FE0F}', price: 35000, color: '#38bdf8' },
-  'microwave': { name: 'Microwave', cat: 'electronic', icon: '\u{1F4FB}', price: 900000, color: '#38bdf8' },
-  'oven': { name: 'Oven', cat: 'electronic', icon: '\u{1F373}', price: 750000, color: '#38bdf8' },
-  'toaster': { name: 'Pemanggang Roti', cat: 'electronic', icon: '\u{1F35E}', price: 250000, color: '#38bdf8' },
-  'refrigerator': { name: 'Kulkas', cat: 'electronic', icon: '\u{1F9CA}', price: 2500000, color: '#38bdf8' },
-  'clock': { name: 'Jam Meja / Dinding', cat: 'electronic', icon: '\u{23F0}', price: 45000, color: '#38bdf8' },
-  'hair drier': { name: 'Pengering Rambut', cat: 'electronic', icon: '\u{1F4A8}', price: 120000, color: '#38bdf8' },
-
-  // Makanan & Minuman (Hijau)
-  'bottle': { name: 'Botol Minuman', cat: 'food', icon: '\u{1F9F4}', price: 6000, color: '#34d399' },
-  'cup': { name: 'Cangkir / Gelas Kopi', cat: 'food', icon: '\u{2615}', price: 15000, color: '#34d399' },
-  'wine glass': { name: 'Gelas Kaca / Cangkir', cat: 'food', icon: '\u{1F377}', price: 25000, color: '#34d399' },
-  'bowl': { name: 'Mangkuk Makanan', cat: 'food', icon: '\u{1F963}', price: 20000, color: '#34d399' },
-  'banana': { name: 'Pisang', cat: 'food', icon: '\u{1F34C}', price: 3000, color: '#34d399' },
-  'apple': { name: 'Apel', cat: 'food', icon: '\u{1F34E}', price: 5000, color: '#34d399' },
-  'sandwich': { name: 'Roti / Sandwich', cat: 'food', icon: '\u{1F96A}', price: 12000, color: '#34d399' },
-  'orange': { name: 'Jeruk', cat: 'food', icon: '\u{1F34A}', price: 4000, color: '#34d399' },
-  'broccoli': { name: 'Brokoli', cat: 'food', icon: '\u{1F966}', price: 8000, color: '#34d399' },
-  'carrot': { name: 'Wortel', cat: 'food', icon: '\u{1F955}', price: 5000, color: '#34d399' },
-  'hot dog': { name: 'Hot Dog / Sosis', cat: 'food', icon: '\u{1F32D}', price: 15000, color: '#34d399' },
-  'pizza': { name: 'Pizza', cat: 'food', icon: '\u{1F355}', price: 65000, color: '#34d399' },
-  'donut': { name: 'Donat', cat: 'food', icon: '\u{1F369}', price: 8000, color: '#34d399' },
-  'cake': { name: 'Kue / Tart', cat: 'food', icon: '\u{1F370}', price: 25000, color: '#34d399' },
-
-  // Dapur & Alat Makan (Teal)
-  'fork': { name: 'Garpu', cat: 'kitchen', icon: '\u{1F374}', price: 5000, color: '#2dd4bf' },
-  'knife': { name: 'Pisau', cat: 'kitchen', icon: '\u{1F52A}', price: 15000, color: '#2dd4bf' },
-  'spoon': { name: 'Sendok', cat: 'kitchen', icon: '\u{1F944}', price: 5000, color: '#2dd4bf' },
-  'sink': { name: 'Wastafel', cat: 'kitchen', icon: '\u{1F6B0}', price: 300000, color: '#2dd4bf' },
-
-  // Tas, Aksesoris & Pribadi (Kuning)
-  'backpack': { name: 'Tas Ransel', cat: 'accessories', icon: '\u{1F392}', price: 150000, color: '#fbbf24' },
-  'handbag': { name: 'Tas Tangan / Totebag', cat: 'accessories', icon: '\u{1F45C}', price: 120000, color: '#fbbf24' },
-  'umbrella': { name: 'Payung', cat: 'accessories', icon: '\u{2602}\u{FE0F}', price: 45000, color: '#fbbf24' },
-  'tie': { name: 'Dasi', cat: 'accessories', icon: '\u{1F454}', price: 35000, color: '#fbbf24' },
-  'suitcase': { name: 'Koper', cat: 'accessories', icon: '\u{1F9F3}', price: 450000, color: '#fbbf24' },
-  'book': { name: 'Buku / Catatan', cat: 'accessories', icon: '\u{1F4DA}', price: 35000, color: '#fbbf24' },
-  'scissors': { name: 'Gunting', cat: 'accessories', icon: '\u{2702}\u{FE0F}', price: 12000, color: '#fbbf24' },
-  'toothbrush': { name: 'Sikat Gigi', cat: 'accessories', icon: '\u{1FAA5}', price: 8000, color: '#fbbf24' },
-
-  // Perabotan & Ruangan (Ungu)
-  'chair': { name: 'Kursi', cat: 'furniture', icon: '\u{1FA91}', price: 120000, color: '#a78bfa' },
-  'couch': { name: 'Sofa', cat: 'furniture', icon: '\u{1F6CB}\u{FE0F}', price: 150000, color: '#a78bfa' },
-  'potted plant': { name: 'Tanaman Hias / Pot', cat: 'furniture', icon: '\u{1FAB4}', price: 35000, color: '#a78bfa' },
-  'bed': { name: 'Tempat Tidur', cat: 'furniture', icon: '\u{1F6CF}\u{FE0F}', price: 2000000, color: '#a78bfa' },
-  'dining table': { name: 'Meja', cat: 'furniture', icon: '\u{1FA91}', price: 450000, color: '#a78bfa' },
-  'toilet': { name: 'Toilet', cat: 'furniture', icon: '\u{1F6BD}', price: 800000, color: '#a78bfa' },
-  'vase': { name: 'Vas Bunga', cat: 'furniture', icon: '\u{1F3FA}', price: 40000, color: '#a78bfa' },
-
-  // Mainan & Hobi
-  'teddy bear': { name: 'Boneka', cat: 'accessories', icon: '\u{1F9F8}', price: 65000, color: '#f472b6' },
-  'sports ball': { name: 'Bola Olahraga', cat: 'accessories', icon: '\u{26BD}', price: 85000, color: '#f472b6' },
-  'skateboard': { name: 'Skateboard', cat: 'accessories', icon: '\u{1F6F9}', price: 350000, color: '#f472b6' },
-
-  // Kendaraan
-  'bicycle': { name: 'Sepeda', cat: 'accessories', icon: '\u{1F6B2}', price: 1200000, color: '#cbd5e1' },
-  'motorcycle': { name: 'Motor', cat: 'accessories', icon: '\u{1F3CD}\u{FE0F}', price: 15000000, color: '#cbd5e1' },
-  'car': { name: 'Mobil', cat: 'accessories', icon: '\u{1F697}', price: 150000000, color: '#cbd5e1' },
-
-  // Orang
-  'person': { name: 'Orang / Manusia', cat: 'person', icon: '\u{1F464}', price: 0, color: '#94a3b8' }
+const AI_COCO_NAMA = {
+  'cell phone': 'HP / Smartphone', 'laptop': 'Laptop', 'mouse': 'Mouse Komputer', 'keyboard': 'Keyboard', 'tv': 'Monitor / TV',
+  'remote': 'Remot TV / AC', 'microwave': 'Microwave', 'oven': 'Oven', 'toaster': 'Pemanggang Roti', 'refrigerator': 'Kulkas',
+  'clock': 'Jam Meja / Dinding', 'hair drier': 'Pengering Rambut', 'bottle': 'Botol Minuman', 'cup': 'Cangkir / Gelas Kopi', 'wine glass': 'Gelas Kaca / Cangkir',
+  'bowl': 'Mangkuk Makanan', 'banana': 'Pisang', 'apple': 'Apel', 'sandwich': 'Roti / Sandwich', 'orange': 'Jeruk',
+  'broccoli': 'Brokoli', 'carrot': 'Wortel', 'hot dog': 'Hot Dog / Sosis', 'pizza': 'Pizza', 'donut': 'Donat',
+  'cake': 'Kue / Tart', 'fork': 'Garpu', 'knife': 'Pisau', 'spoon': 'Sendok', 'backpack': 'Tas Ransel',
+  'handbag': 'Tas Tangan / Totebag', 'umbrella': 'Payung', 'tie': 'Dasi', 'suitcase': 'Koper', 'book': 'Buku / Catatan',
+  'scissors': 'Gunting', 'toothbrush': 'Sikat Gigi', 'chair': 'Kursi', 'couch': 'Sofa', 'potted plant': 'Tanaman Hias / Pot',
+  'bed': 'Tempat Tidur', 'dining table': 'Meja', 'vase': 'Vas Bunga', 'teddy bear': 'Boneka', 'sports ball': 'Bola Olahraga',
+  'skateboard': 'Skateboard', 'bicycle': 'Sepeda'
 };
 
 let aiModel = null;
 let aiCamStream = null;
 let aiCamFacing = 'environment';
-let aiCamIsLive = false;
-let aiCamIsFrozen = false;
-let aiCamPredictions = [];
-let aiCamMinConf = 0.35;
-let aiCamCategories = new Set(['electronic', 'food', 'accessories', 'furniture', 'kitchen']);
+let aiCamBarang = [];
 let aiCamTorchOn = false;
+let aiCamGenerasi = 0; // naik setiap foto diganti atau dialog ditutup, supaya hasil lama diabaikan
+const AI_CAM_WARNA = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
 
 function muatAiDetector() {
   return new Promise((ok, err) => {
     if (window.cocoSsd && window.tf) return ok();
+    // Tanpa variabel ini TensorFlow.js memakai eval, yang diblokir Content-Security-Policy situs.
+    window.regeneratorRuntime ??= undefined;
     const s1 = document.createElement('script');
     s1.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js';
     s1.integrity = 'sha384-pOkvCduBp3ORdjN1AjyFmfqUVQgXx9uLzkSGhyQmY38Twuio9zpGr18wToL06B+2';
@@ -15632,328 +15532,214 @@ function muatAiDetector() {
   });
 }
 
-async function bukaAiCam() {
-  $('dlgAiCam').showModal();
-  $('aiCamStatus').textContent = '\u{23F3} Menyiapkan AI Multi-Objek...';
-  $('aiCamVideo').style.display = 'none';
-  $('aiCamPhoto').style.display = 'none';
-  $('aiCamLaser').style.display = 'none';
-  $('aiCamCanvas').getContext('2d').clearRect(0, 0, $('aiCamCanvas').width, $('aiCamCanvas').height);
-  $('btnAiCamTerapkan').disabled = true;
-  $('aiCamTerapkanCount').textContent = '0';
-  aiCamIsFrozen = false;
-  $('btnAiCamFreeze').textContent = '\u{23F8}\u{FE0F} Bekukan';
+function matikanKameraAi() {
+  aiCamStream?.getTracks().forEach(t => t.stop());
+  aiCamStream = null;
+  aiCamTorchOn = false;
+  $('btnAiCamTorch').textContent = '\u{1F4A1} Senter';
+}
 
-  try {
-    await muatAiDetector();
-    if (!aiModel) {
-      aiModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-    }
-    $('aiCamStatus').textContent = '\u{2705} AI Siap! Membuka kamera...';
-    await mulaiKameraAi();
-  } catch (err) {
-    $('aiCamStatus').textContent = '\u{274C} ' + (err.message || 'Gagal memuat AI');
-  }
+function kosongkanHasilAiCam() {
+  aiCamGenerasi++;
+  aiCamBarang = [];
+  $('aiCamPhoto').style.display = 'none';
+  $('aiCamPhoto').removeAttribute('src');
+  $('aiCamCanvas').getContext('2d').clearRect(0, 0, $('aiCamCanvas').width, $('aiCamCanvas').height);
+  updateHudAi();
 }
 
 async function mulaiKameraAi() {
-  if (aiCamStream) {
-    aiCamStream.getTracks().forEach(t => t.stop());
-  }
+  matikanKameraAi();
+  kosongkanHasilAiCam();
+  const generasi = aiCamGenerasi;
+  $('btnAiCamKenali').disabled = true;
+  $('btnAiCamKenali').textContent = '\u{2728} Kenali barang';
+  $('aiCamVideo').style.display = 'none';
+  $('aiCamStatus').textContent = 'Membuka kamera...';
   try {
-    aiCamStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: aiCamFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: aiCamFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: false
     });
-    $('aiCamVideo').srcObject = aiCamStream;
+    // Dialog bisa sudah ditutup saat izin kamera baru diberikan: jangan biarkan kamera menyala.
+    if (generasi !== aiCamGenerasi || !$('dlgAiCam').open) { stream.getTracks().forEach(t => t.stop()); return; }
+    aiCamStream = stream;
+    $('aiCamVideo').srcObject = stream;
     $('aiCamVideo').style.display = 'block';
-    $('aiCamPhoto').style.display = 'none';
-    $('aiCamLaser').style.display = 'block';
-    aiCamIsLive = true;
-    aiCamIsFrozen = false;
-
     $('aiCamVideo').onloadedmetadata = () => {
-      $('aiCamCanvas').width = $('aiCamVideo').videoWidth;
-      $('aiCamCanvas').height = $('aiCamVideo').videoHeight;
-      $('aiCamStatus').textContent = '\u{1F3A5} Kamera Aktif — Memindai Barang Sekitar';
-      $('aiCamFacing').textContent = aiCamFacing === 'environment' ? 'Belakang \u{1F504}' : 'Depan \u{1F504}';
-      aiCamLoop();
+      if (generasi !== aiCamGenerasi) return;
+      $('btnAiCamKenali').disabled = false;
+      $('aiCamStatus').textContent = 'Arahkan ke barang, lalu tekan Kenali barang.';
     };
-  } catch (err) {
-    $('aiCamLaser').style.display = 'none';
-    $('aiCamStatus').textContent = '\u{26A0}\u{FE0F} Akses kamera gagal. Gunakan tombol Pilih Foto.';
+  } catch (_) {
+    if (generasi === aiCamGenerasi) $('aiCamStatus').textContent = 'Kamera tidak bisa dibuka. Tekan Pilih foto untuk memakai gambar.';
   }
 }
 
-function tutupAiCam() {
-  aiCamIsLive = false;
-  if (aiCamStream) {
-    aiCamStream.getTracks().forEach(t => t.stop());
-    aiCamStream = null;
-  }
-  $('aiCamLaser').style.display = 'none';
-  $('aiCamVideo').style.display = 'none';
-  $('aiCamPhoto').style.display = 'none';
-  $('dlgAiCam').close();
-}
-
-async function aiCamLoop() {
-  if (!aiCamIsLive || aiCamIsFrozen || !aiModel || !$('dlgAiCam').open) return;
+// Kembalikan daftar barang, atau null bila AI tidak dipakai atau gagal.
+async function kenaliBarangAi(kanvas) {
+  if (!navigator.onLine || !await mintaPersetujuanAi()) return null;
   try {
-    const raw = await aiModel.detect($('aiCamVideo'), 25, aiCamMinConf);
-    prosesPrediksiAi(raw);
-  } catch (_) {}
-  if (aiCamIsLive && !aiCamIsFrozen && $('dlgAiCam').open) {
-    requestAnimationFrame(aiCamLoop);
+    const d = await panggilAsistenAi('detect_items', { image: kanvasKeFoto(kanvas) });
+    return (d?.items || []).map(i => ({ nama: i.name, qty: i.qty, satuan: i.unit || '', hargaTotal: Math.round(i.price * i.qty) || '', perkiraan: !!i.price && !i.priceFromLabel, kotak: i.box }));
+  } catch (error) {
+    console.warn('Kenali barang dengan AI gagal, memakai pendeteksi perangkat:', error?.message);
+    return null;
   }
 }
 
-function prosesPrediksiAi(raw) {
-  aiCamPredictions = raw.filter(p => {
-    const info = AI_COCO_DICT[p.class];
-    const cat = info?.cat || 'accessories';
-    return aiCamCategories.has(cat);
-  });
-
-  gambarKotakAi(aiCamPredictions);
-  updateHudAi(aiCamPredictions);
-}
-
-function gambarKotakAi(preds) {
-  const c = $('aiCamCanvas');
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-
-  preds.forEach(p => {
+// Cadangan di perangkat: hanya kenal benda umum dan tidak tahu harga.
+async function kenaliBarangPerangkat(kanvas) {
+  await muatAiDetector();
+  aiModel ||= await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+  const barang = new Map();
+  for (const p of await aiModel.detect(kanvas, 25, 0.4)) {
+    const nama = AI_COCO_NAMA[p.class];
+    if (!nama) continue;
     const [x, y, w, h] = p.bbox;
-    const info = AI_COCO_DICT[p.class] || { name: p.class, icon: '\u{1F4E6}', color: '#38bdf8' };
-    const label = `${info.icon} ${info.name} (${Math.round(p.score * 100)}%)`;
-
-    // 1. Kotak sudut lembut dengan neon glow
-    ctx.strokeStyle = info.color;
-    ctx.lineWidth = Math.max(3, Math.round(c.width / 220));
-    ctx.shadowColor = info.color;
-    ctx.shadowBlur = 8;
-
-    // Draw rounded rect
-    const r = Math.min(10, w / 4, h / 4);
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.stroke();
-    } else {
-      ctx.strokeRect(x, y, w, h);
-    }
-    ctx.shadowBlur = 0;
-
-    // 2. Aksesori Sudut Futuristik (Corner Brackets)
-    const len = Math.min(14, w / 4, h / 4);
-    ctx.lineWidth = Math.max(4, Math.round(c.width / 180));
-    ctx.strokeStyle = '#ffffff';
-    // Top-Left corner
-    ctx.beginPath();
-    ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
-    // Top-Right corner
-    ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
-    // Bottom-Left corner
-    ctx.moveTo(x, y + h - len); ctx.lineTo(x, y + h); ctx.lineTo(x + len, y + h);
-    // Bottom-Right corner
-    ctx.moveTo(x + w - len, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - len);
-    ctx.stroke();
-
-    // 3. Label Tag Pill Lembut
-    ctx.font = `bold ${Math.max(12, Math.round(c.width / 38))}px -apple-system, sans-serif`;
-    const txtW = ctx.measureText(label).width;
-    const boxH = Math.max(22, Math.round(c.width / 26));
-    const tagY = Math.max(0, y - boxH - 2);
-
-    ctx.fillStyle = info.color;
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(x, tagY, txtW + 14, boxH, 6);
-      ctx.fill();
-    } else {
-      ctx.fillRect(x, tagY, txtW + 14, boxH);
-    }
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillText(label, x + 7, tagY + boxH - 6);
-  });
-}
-
-function updateHudAi(preds) {
-  $('aiCamLiveCount').replaceChildren(el('span', 'ai-pulse-dot'), document.createTextNode(preds.length + ' Barang'));
-  $('aiCamTerapkanCount').textContent = preds.length;
-  $('btnAiCamTerapkan').disabled = preds.length === 0;
-
-  const box = $('aiCamSummaryTags');
-  if (preds.length === 0) {
-    const emptyHint = el('span', 'muted', 'Arahkan kamera ke meja, belanjaan, atau ruangan...');
-    emptyHint.style.fontSize = '11px';
-    box.replaceChildren(emptyHint);
-    return;
+    if (barang.has(nama)) barang.get(nama).qty++;
+    else barang.set(nama, { nama, qty: 1, satuan: 'pcs', hargaTotal: '', perkiraan: false, kotak: [x / kanvas.width, y / kanvas.height, w / kanvas.width, h / kanvas.height] });
   }
-
-  const counts = {};
-  preds.forEach(p => { counts[p.class] = (counts[p.class] || 0) + 1; });
-
-  box.replaceChildren();
-  Object.entries(counts).forEach(([cls, qty]) => {
-    const info = AI_COCO_DICT[cls] || { name: cls, icon: '\u{1F4E6}', color: '#93c5fd' };
-    const tag = document.createElement('span');
-    tag.className = 'ai-cam-tag';
-    tag.style.cssText = `padding:3px 8px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(59,130,246,0.12);border:1px solid ${info.color};color:${info.color};display:inline-flex;align-items:center;gap:4px;box-shadow:0 1px 4px rgba(0,0,0,0.08)`;
-    tag.textContent = `${info.icon} ${qty}x ${info.name}`;
-    box.appendChild(tag);
-  });
+  return [...barang.values()];
 }
 
-// Handler event tombol kamera AI
-$('btnAiCam').onclick = () => bukaAiCam();
-$('btnAiCamTutup').onclick = $('btnAiCamBatal').onclick = () => tutupAiCam();
-
-$('btnAiCamSettings').onclick = () => {
-  const p = $('aiCamSettingsPanel');
-  p.style.display = p.style.display === 'none' ? 'block' : 'none';
-};
-
-$('aiCamConf').oninput = e => {
-  aiCamMinConf = parseInt(e.target.value) / 100;
-  $('aiCamConfVal').textContent = e.target.value + '%';
-};
-
-// Filter kategori
-$('aiCamChips').querySelectorAll('.pill').forEach(pill => {
-  pill.onclick = () => {
-    const cat = pill.dataset.cat;
-    if (cat === 'all') {
-      const active = !pill.classList.contains('active');
-      $('aiCamChips').querySelectorAll('.pill').forEach(p => {
-        if (active) {
-          p.classList.add('active');
-          if (p.dataset.cat !== 'all') aiCamCategories.add(p.dataset.cat);
-        } else {
-          p.classList.remove('active');
-          aiCamCategories.clear();
-        }
-      });
-    } else {
-      pill.classList.toggle('active');
-      if (pill.classList.contains('active')) aiCamCategories.add(cat);
-      else {
-        aiCamCategories.delete(cat);
-        $('aiCamChips').querySelector('[data-cat="all"]').classList.remove('active');
-      }
+async function prosesFotoBarang(kanvas) {
+  matikanKameraAi();
+  kosongkanHasilAiCam();
+  const generasi = aiCamGenerasi;
+  $('aiCamVideo').style.display = 'none';
+  $('aiCamPhoto').src = kanvas.toDataURL('image/jpeg', .85);
+  $('aiCamPhoto').style.display = 'block';
+  $('aiCamCanvas').width = kanvas.width;
+  $('aiCamCanvas').height = kanvas.height;
+  $('btnAiCamKenali').disabled = true;
+  $('btnAiCamKenali').textContent = '\u{1F504} Foto ulang';
+  $('aiCamStatus').textContent = 'AI sedang mengenali barang...';
+  const akhiriAnimasi = mulaiAnimasiScan($('aiCamPanggung'), ['\u{1F4F8} Menyiapkan foto…', '\u{1F50E} Mencari barang…', '\u{1F3F7}\u{FE0F} Membaca merek…', '\u{1F522} Menghitung jumlah…', '\u{1F4B0} Mengecek harga…']);
+  let sukses = '';
+  try {
+    let barang = await kenaliBarangAi(kanvas), cadangan = false;
+    if (generasi !== aiCamGenerasi) return;
+    if (!barang) {
+      cadangan = true;
+      $('aiCamStatus').textContent = 'AI tidak tersedia. Mengenali di perangkat...';
+      barang = await kenaliBarangPerangkat(kanvas);
+      if (generasi !== aiCamGenerasi) return;
     }
-  };
-});
+    aiCamBarang = barang;
+    updateHudAi();
+    gambarKotakAi(barang);
+    if (barang.length) sukses = '✓ ' + barang.length + ' jenis barang';
+    $('aiCamStatus').textContent = !barang.length ? 'Belum ada barang yang dikenali. Dekatkan kamera dan cari tempat lebih terang.'
+      : cadangan ? 'Dikenali tanpa AI, jadi namanya umum dan harganya kosong. Lengkapi di langkah berikutnya.'
+      : 'Selesai. Tekan Periksa barang untuk mengecek nama, jumlah, dan harga.';
+  } catch (_) {
+    if (generasi === aiCamGenerasi) $('aiCamStatus').textContent = 'Barang belum bisa dikenali. Periksa koneksi, lalu coba lagi.';
+  } finally {
+    akhiriAnimasi(sukses);
+    if (generasi === aiCamGenerasi) $('btnAiCamKenali').disabled = false;
+  }
+}
 
-// Putar Kamera
+function gambarKotakAi(barang) {
+  const c = $('aiCamCanvas'), ctx = c.getContext('2d'), generasi = aiCamGenerasi;
+  // Ukuran mengikuti lebar tampilan supaya label tetap terbaca pada foto besar.
+  const skala = Math.max(c.width / (c.clientWidth || c.width), c.height / (c.clientHeight || c.height));
+  const huruf = 12 * skala, tinggi = 20 * skala;
+  const gambar = (b, i) => {
+    if (generasi !== aiCamGenerasi || !b.kotak) return;
+    const warna = AI_CAM_WARNA[i % AI_CAM_WARNA.length];
+    const [x, y, w, h] = [b.kotak[0] * c.width, b.kotak[1] * c.height, b.kotak[2] * c.width, b.kotak[3] * c.height];
+    ctx.strokeStyle = ctx.shadowColor = warna;
+    ctx.lineWidth = 2.5 * skala;
+    ctx.shadowBlur = 8 * skala;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.min(8 * skala, w / 4, h / 4)); else ctx.rect(x, y, w, h);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.font = '700 ' + huruf + 'px system-ui, sans-serif';
+    const nama = b.nama.length > 18 ? b.nama.slice(0, 17) + '…' : b.nama, teks = (i + 1) + '. ' + nama;
+    const lebar = ctx.measureText(teks).width + 12 * skala;
+    const tx = Math.max(0, Math.min(x, c.width - lebar)), ty = Math.max(0, y - tinggi);
+    ctx.fillStyle = warna;
+    ctx.fillRect(tx, ty, lebar, tinggi);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(teks, tx + 6 * skala, ty + tinggi * .72);
+  };
+  const diam = document.documentElement.dataset.gerak === 'mati' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  barang.forEach((b, i) => diam ? gambar(b, i) : setTimeout(gambar, 120 * i, b, i));
+}
+
+function updateHudAi() {
+  $('aiCamLiveCount').textContent = aiCamBarang.length + ' jenis barang';
+  $('aiCamLiveCount').hidden = !aiCamBarang.length;
+  $('aiCamTerapkanCount').textContent = aiCamBarang.length;
+  $('btnAiCamTerapkan').disabled = !aiCamBarang.length;
+  $('aiCamSummaryTags').replaceChildren(...aiCamBarang.map((b, i) => {
+    const tag = el('span', 'ai-cam-tag', (i + 1) + '. ' + b.nama + ' ×' + teksJumlahInput(b.qty) + (b.hargaTotal ? ' · ' + (b.perkiraan ? '±' : '') + rp(b.hargaTotal) : ''));
+    tag.style.borderColor = AI_CAM_WARNA[i % AI_CAM_WARNA.length];
+    return tag;
+  }));
+}
+
+$('btnAiCam').onclick = () => {
+  if (scanBerjalan) return beriPesan('Tunggu sampai struk selesai dibaca.', true);
+  $('dlgAiCam').showModal();
+  mulaiKameraAi();
+};
+$('btnAiCamTutup').onclick = $('btnAiCamBatal').onclick = () => $('dlgAiCam').close();
+// Juga berlaku untuk tombol kembali atau Esc, supaya kamera selalu mati.
+$('dlgAiCam').addEventListener('close', () => { matikanKameraAi(); kosongkanHasilAiCam(); });
+
 $('btnAiCamSwitch').onclick = () => {
   aiCamFacing = aiCamFacing === 'environment' ? 'user' : 'environment';
   mulaiKameraAi();
 };
 
-// Bekukan / Lanjut
-$('btnAiCamFreeze').onclick = () => {
-  if (!aiCamIsLive) return;
-  aiCamIsFrozen = !aiCamIsFrozen;
-  if (aiCamIsFrozen) {
-    $('aiCamLaser').style.display = 'none';
-    $('btnAiCamFreeze').textContent = '\u{25B6}\u{FE0F} Lanjut';
-    $('aiCamStatus').textContent = '\u{23F8}\u{FE0F} Layar Dibekukan — Periksa Barang';
-  } else {
-    $('aiCamLaser').style.display = 'block';
-    $('btnAiCamFreeze').textContent = '\u{23F8}\u{FE0F} Bekukan';
-    $('aiCamStatus').textContent = '\u{1F3A5} Kamera Aktif — Memindai';
-    aiCamLoop();
-  }
+$('btnAiCamKenali').onclick = () => {
+  if (!aiCamStream) return mulaiKameraAi();
+  const v = $('aiCamVideo');
+  if (!v.videoWidth) return;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = v.videoWidth; kanvas.height = v.videoHeight;
+  kanvas.getContext('2d').drawImage(v, 0, 0);
+  prosesFotoBarang(kanvas);
 };
 
-// Senter / Torch
 $('btnAiCamTorch').onclick = async () => {
-  if (!aiCamStream) return;
-  const track = aiCamStream.getVideoTracks()[0];
+  const track = aiCamStream?.getVideoTracks()[0];
   if (!track) return;
   try {
+    await track.applyConstraints({ advanced: [{ torch: !aiCamTorchOn }] });
     aiCamTorchOn = !aiCamTorchOn;
-    await track.applyConstraints({ advanced: [{ torch: aiCamTorchOn }] });
     $('btnAiCamTorch').textContent = aiCamTorchOn ? '\u{1F4A1} Senter: ON' : '\u{1F4A1} Senter';
   } catch (_) {
     beriPesan('Lampu senter tidak didukung browser ini.', true);
   }
 };
 
-// Upload Foto / Galeri
 $('btnAiCamAmbil').onclick = () => $('aiCamFileInput').click();
-$('aiCamFileInput').onchange = e => {
+$('aiCamFileInput').onchange = async e => {
   const file = e.target.files[0];
+  e.target.value = '';
   if (!file) return;
-
-  aiCamIsLive = false;
-  if (aiCamStream) {
-    aiCamStream.getTracks().forEach(t => t.stop());
-    aiCamStream = null;
-  }
-  $('aiCamLaser').style.display = 'none';
-  $('aiCamVideo').style.display = 'none';
-
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = $('aiCamPhoto');
-    img.onload = async () => {
-      $('aiCamCanvas').width = img.naturalWidth;
-      $('aiCamCanvas').height = img.naturalHeight;
-      $('aiCamStatus').textContent = '\u{1F50D} Memindai foto...';
-      try {
-        const raw = await aiModel.detect(img, 30, aiCamMinConf);
-        prosesPrediksiAi(raw);
-        $('aiCamStatus').textContent = `\u{2705} ${aiCamPredictions.length} barang terdeteksi dari foto.`;
-      } catch (err) {
-        $('aiCamStatus').textContent = '\u{274C} Gagal memindai: ' + err.message;
-      }
-    };
-    img.src = ev.target.result;
-    img.style.display = 'block';
-  };
-  reader.readAsDataURL(file);
-  $('aiCamFileInput').value = '';
+  const generasi = aiCamGenerasi;
+  try {
+    const { asli } = await siapkanGambarScan(file);
+    if (generasi === aiCamGenerasi && $('dlgAiCam').open) await prosesFotoBarang(asli);
+  } catch (_) { $('aiCamStatus').textContent = 'Foto tidak bisa dibuka. Pilih gambar lain.'; }
 };
 
-// MASUKKAN KE KERANJANG CATATAN KEUANGAN
+// Hasil masuk ke daftar periksa dulu; pengguna yang memutuskan memakainya.
 $('btnAiCamTerapkan').onclick = () => {
-  if (aiCamPredictions.length === 0) return;
-
-  const counts = {};
-  aiCamPredictions.forEach(p => {
-    counts[p.class] = (counts[p.class] || 0) + 1;
-  });
-
-  const tambahan = [];
-  Object.entries(counts).forEach(([cls, qty]) => {
-    const info = AI_COCO_DICT[cls] || { name: cls, price: 10000 };
-    tambahan.push({
-      nama: info.name,
-      qty: qty,
-      satuan: 'pcs',
-      harga: info.price,
-      hargaTotal: info.price * qty
-    });
-  });
-
-  const sebelumnya = keranjang;
-  keranjang = [...keranjang, ...tambahan];
-  try {
-    simpanKrj();
-    renderKeranjang();
-    cekTombolSimpan();
-    beriPesan(tambahan.length + ' barang hasil kamera AI berhasil dimasukkan ke keranjang!');
-  } catch (_) {
-    keranjang = sebelumnya;
-    beriPesan('Penyimpanan penuh. Barang gagal dimasukkan.', true);
-  }
-
-  tutupAiCam();
+  if (!aiCamBarang.length) return;
+  const lama = $('scanDraft').hidden ? [] : scanDraftItems;
+  const baru = aiCamBarang.map(({ kotak, ...b }) => b);
+  tampilkanDraftScan([...lama, ...baru], 0, { ...scanDraftInfo, kamera: true });
+  $('dlgAiCam').close();
+  munculkanDaftar($('scanDraftList'));
+  $('statusScan').textContent = 'Periksa nama, jumlah, dan harga, lalu tekan Gunakan hasil scan.';
+  $('scanDraft').scrollIntoView({ block: 'start', behavior: 'smooth' });
 };
 
 // Dukungan Import URL Hash
